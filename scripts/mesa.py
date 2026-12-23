@@ -14,6 +14,7 @@ import sys
 import bolna
 
 MESA, GMAIL = "MESA_BOLNA_API_KEY", "BOLNA_API_KEY"
+NAME = "Bajaj AI MRS 4"
 ID_FILE, PAGE, SAVED = bolna.ROOT / "agent_id_mesa.txt", bolna.ROOT / "docs/index.html", bolna.ROOT / "page_accounts.json"
 # Set by Bolna for each account or save, not part of the agent's behaviour.
 OWN = {"id", "agent_id", "created_at", "updated_at", "created_by", "user_id", "source_agent_id", "parent_agent_id", "agent_version_id", "creation_source", "ingest_lookup_key"}
@@ -53,10 +54,12 @@ def compare():
 
 def copy():
     assert bolna.env(MESA) and bolna.env(MESA) != bolna.env(GMAIL), "the Mesa key is missing, or is the same as the Gmail key"
+    config = bolna.build()
+    config["agent_config"]["agent_name"] = NAME
     if ID_FILE.exists():
-        bolna.call("PUT", "/v2/agent/" + ID_FILE.read_text().strip(), bolna.build(), MESA)
+        bolna.call("PUT", "/v2/agent/" + ID_FILE.read_text().strip(), config, MESA)
     else:
-        r = bolna.call("POST", "/v2/agent", bolna.build(), MESA)
+        r = bolna.call("POST", "/v2/agent", config, MESA)
         ID_FILE.write_text(r["agent_id"])
         bolna.add_extractions(r["agent_id"], MESA)
     print("Mesa agent", ID_FILE.read_text().strip())

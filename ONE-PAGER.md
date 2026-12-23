@@ -6,7 +6,7 @@
 
 ## Does it work?
 
-21 of 25 tests pass, and 10 of those failed at first ([test log](tests/results.md)). Three more end in a promised human follow-up. It is not a live transfer, because no phone number is connected in this demo. Hindi has not passed yet.
+21 of 25 tests pass, and 10 of those failed at first ([test log](tests/results.md)). Three more end in a promised human follow-up. It is not a live transfer, because no phone number is connected in this demo. Hindi works, but one line came out in English. Tested in my development account. The same agent was then copied to the submitted account and checked with one call.
 
 ## Speed
 

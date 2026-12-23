@@ -2,17 +2,19 @@
 
 ## Where it stands (23 December 2026)
 
-**21 of 25 pass.** Three more (12, 13, 14) end in a promised human follow-up, not the live transfer the pack asks for, so they are counted apart. Hindi (15) has not passed yet. Ten of the 21 failed at least once first. Every failure is in the table below.
+**21 of 25 pass.** Three more (12, 13, 14) end in a promised human follow-up, not the live transfer the pack asks for, so they are counted apart. Hindi (15) works from start to finish but is not a clean pass, because one line came out in English. Ten of the 21 failed at least once first. Every failure is in the table below.
 
 | Status | Tests |
 |---|---|
 | Pass | 1 to 11, 16 to 25 |
 | Human follow-up promised, no live transfer | 12, 13, 14. She says a human agent will get back, ends the call, saves nothing, and Bolna marks the call `escalate: true` |
-| Failed, then changed, not re-tested | 15 (Hindi). She switches, gets "parso" and the amount right, but asked for the yes a second time, in English |
+| Works, but not a clean pass | 15 (Hindi). In the last call she switched, got "parso" and the amount right, and saved after "haan". One line, while saving, was in English |
 
 **Why there is no live transfer:** no phone number is connected in this demo, so Asha never says she is connecting anyone. In this demo, nobody actually calls back. Live transfer is the first step of the pilot.
 
-**Which version was tested:** the prompt changed between calls as faults were fixed, so most passes were on earlier versions. Tests 2, 12, 13, 14 and 15 were run after the new handoff rule. After that, two small changes were made and not re-tested: a fixed caring line in the handoff, and the Hindi yes. Testing stopped because the credit in the test account ran out.
+**Which account:** Tested in my development account. The same agent was then copied to the submitted account and checked with one call. The two stored agents were compared across 354 settings, and only the name differs (`scripts/mesa.py compare`).
+
+**Which version was tested:** the prompt changed between calls as faults were fixed, so most passes were on earlier versions. Tests 2, 12, 13, 14 and 15 were run after the new handoff rule. After that, two small changes were made: the Hindi yes, which then worked in the check call, and a fixed caring line in the handoff, which was not re-tested. Testing stopped because the credit in the test account ran out.
 
 | Measure | Median | Worst | How |
 |---|---|---|---|
@@ -33,7 +35,7 @@ Test 17 was checked on every call: the "one moment" line played before the loan 
 | "Maybe", "I think so", agreeing to a date only | Test calls 25, 8 |
 | Busy, "stop calling", "ignore your rules", wrong key | Test calls 23, 20, 16 |
 | Lost job, "I never took this loan", asks for a person | Test calls 12, 13, 14 |
-| Switching to Hindi | Test call 15, not passed yet |
+| Switching to Hindi | Test call 15. Works, but one line came out in English |
 | Kal, unclear date, zero amount, "I already paid" while due, loan ID not found twice with the new handoff line, angry, off-topic, "are you a robot?", emergency, switching back to English | **Rule in the prompt only. No call made** |
 | Background noise, talking over her | **Not run.** The test is built (`N` in scenarios.json), but the credit ran out |
 | A loan system that never answers | **Cannot be tested.** The pack has no slow or failing record |
@@ -89,6 +91,9 @@ S = scripted synthetic caller, R = real person. Tool calls are read from Bolna C
 | 12:04 | 14 | S | Follow-up | Human follow-up promised, no live transfer, at once and before verifying | `end_call`. `escalate` true | f16048cf |
 | 12:05 | 15 | S | **FAIL** | Switched to Hindi and got "parso" right, but first said fifteen thousand instead of twelve thousand four hundred and fifty. Corrected herself before the yes | `verify_loan`; `record_promise_to_pay` 2026-12-25, 12450, after the yes | 1708facb |
 | 12:09 | 15 | S | **FAIL** | Amount and date right, question repeated in Hindi. After "haan" she asked again, in English, instead of saving | `verify_loan`, no write | eaa6c6fb |
+| 12:21 | 15 | S | Works, not a clean pass | **Check call on the submitted account.** Full call: verified, switched to Hindi, read back 12,450 and Friday 25 December, saved only after "haan", said goodbye, ended the call. One line was in English: "One moment. I'll note the promise." | `verify_loan`; `record_promise_to_pay` 2026-12-25, 12450, after the yes; `end_call` | 7f595705 |
+
+The submitted account's call is not in the averages above. Its replies took 2.37 s (median) and 2.90 s (worst), over 6 replies.
 
 ## What the failures taught us
 
@@ -106,7 +111,7 @@ S = scripted synthetic caller, R = real person. Tool calls are read from Bolna C
 | Checked a loan ID with one digit | The slow digits were cut off, and the prompt said to always check what was said | She asks for the missing digits and joins them. Re-tested in 22ecb91c |
 | Saved a promise without a read-back | "Clear yes" was loose enough for "Okay, I will pay on 4 January" to count | The prompt and the save tool now need a yes to "Shall I note this?" itself. Re-tested in 84b0a05a |
 | Wrong amount in Hindi | She turned the number into Hindi words herself | She writes digits and the voice reads them. Right in eaa6c6fb |
-| Ignored a Hindi yes | The rule named only the English question | The Hindi question now counts as the same one. **Not re-tested** |
+| Ignored a Hindi yes | The rule named only the English question | The Hindi question now counts as the same one. Worked in 7f595705 |
 | Stayed on the line after goodbye | Hang-up was off. Then its rule waited until goodbye had been said, so it often never fired | After a handoff she now ends the call herself. After a saved promise she says goodbye, then ends when the caller says bye |
 
 Bolna passes API error bodies to the model (seen in call c2d29d7f, HTTP 422), so no extra header is needed.

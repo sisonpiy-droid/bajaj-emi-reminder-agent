@@ -2,5 +2,9 @@
  "gmail": {
   "agent": "83b440bf-1e40-4189-9136-3e1e2474c6bf",
   "key": "pk_63e69247310a5510bc9c83fcd614f28a"
+ },
+ "mesa": {
+  "agent": "dbc2dab8-7317-4c84-ae8f-301e23610108",
+  "key": "pk_1a57d0c7a1b1346d0d76061b7f6106a8"
  }
 }

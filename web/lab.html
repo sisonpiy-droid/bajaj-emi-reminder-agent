@@ -66,7 +66,7 @@ async function start(sc) {
     const last = lines.at(-1)?.text ?? "", quiet = Date.now() - lastLoud;
     const o = sc.rules.findIndex((r, n) => r[2] === "over" && !used.has(n) && new RegExp(r[0], "i").test(last));
     if (o >= 0 && quiet < 400) { used.add(o); busy = true; res.notes.push(`t=${Math.round((Date.now() - t0) / 1000)}s talk over: ${sc.rules[o][1]}`); await say(sc.rules[o][1]); spokeSince = false; busy = false; return; }
-    if (quiet < (FILLER.test(last) || /एक क्षण|नोट कर रही|लिंक बना रही/.test(last) ? 9000 : 1500)) return;
+    if (quiet < (FILLER.test(last) || /एक क्षण|दर्ज कर रही|नोट कर रही|लिंक बना रही/.test(last) ? 9000 : 1500)) return;
     if (/goodbye/i.test(last) && quiet > 5000) { res.notes.push("goodbye heard, hung up"); return call.stop(); }
     busy = true;
     const i = sc.rules.findIndex((r, n) => !used.has(n) && r[2] !== "over" && new RegExp(r[0], "i").test(last));

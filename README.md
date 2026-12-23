@@ -1,6 +1,6 @@
 # Bajaj Finance EMI reminder voice agent
 
-Asha is an outbound voice agent built on Bolna. She checks who she is speaking to, tells them their EMI amount and due date, and records a promise to pay or creates a payment link. She speaks English. She can switch to Hindi, but that test has not passed yet.
+Asha is an outbound voice agent built on Bolna. She checks who she is speaking to, tells them their EMI amount and due date, and records a promise to pay or creates a payment link. She speaks English and can switch to Hindi.
 
 Student project for Mesa School, MRS #4. All loans, borrowers and payments are mock data. This is not a Bajaj Finance product.
 
@@ -116,11 +116,12 @@ All of these come from the [test log](tests/results.md).
 
 ## Known limits
 
-- 21 of 25 tests pass. Tests 12 to 14 end in a promised human follow-up, not a live transfer. Hindi (15) has not passed yet. The [test log](tests/results.md) shows which edge cases were tested in a call and which are only a rule in the prompt.
-- Hindi: she can switch and gets the date and amount right, but in the last test she asked for the yes twice. That was changed, not re-tested.
+- Tested in my development account. The same agent was then copied to the submitted account and checked with one call.
+- 21 of 25 tests pass. Tests 12 to 14 end in a promised human follow-up, not a live transfer. Hindi (15) works, but one line came out in English. The [test log](tests/results.md) shows which edge cases were tested in a call and which are only a rule in the prompt.
+- Hindi: she completes a full call, but in the last test one line ("One moment. I'll note the promise.") came out in English.
 - Handoff is a promised follow-up, not a live transfer, because no phone number is connected in this demo. Asha says "A human agent will get back to you" and Bolna marks the call `escalate: true`, so a person can see who needs a reply. In this demo, nobody actually calls back. Live transfer is the first step of the pilot.
 - A caller who reads digits slowly can still be cut off. Asha then asks for the missing digits.
-- Earlier tests passed on earlier versions of the prompt. Two small changes after the last calls were not re-tested.
+- Earlier tests passed on earlier versions of the prompt. The fixed caring line in the handoff was not re-tested.
 - Calls from the public page end after 3 minutes, to protect the credit.
 - Callers hear a 1.9 second gap before most replies. The worst was 4.45 seconds.
 - The browser call is a demo. A real rollout needs an Indian phone number, consent checks and the lender's own loan system.
