@@ -1,6 +1,6 @@
 {
   "name": "send_payment_link",
-  "description": "Use this when a verified borrower wants to pay now or wants a link. Confirm the amount first. Do not call it if the EMI status is paid.",
+  "description": "Use this when a verified borrower wants to pay now or wants a link. First say the amount and ask 'Shall I create the link?'. Call it only after the borrower answers yes to that question. If they only asked for a link, ask first. Do not call it if the EMI status is paid.",
   "pre_call_message": {
     "en": "Sure. I am creating your payment link now.",
     "hi": "जी, मैं आपका भुगतान लिंक बना रही हूँ।"

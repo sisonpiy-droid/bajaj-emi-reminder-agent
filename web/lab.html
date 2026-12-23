@@ -25,6 +25,13 @@ function virtualMic() {
   const hiss = ctx.createBufferSource(); hiss.buffer = buf; hiss.loop = true; hiss.connect(out); hiss.start();
   return out;
 }
+let noise;   // looping background sound, mixed under the caller for the noise test
+async function setNoise(on) {
+  noise?.stop(); noise = null;
+  if (!on) return;
+  noise = ctx.createBufferSource(); noise.buffer = await ctx.decodeAudioData(await (await fetch("/tts?text=__noise__")).arrayBuffer());
+  noise.loop = true; noise.connect(mic); noise.start();
+}
 async function say(text) {
   const buf = await ctx.decodeAudioData(await (await fetch("/tts?text=" + encodeURIComponent(text))).arrayBuffer());
   const src = ctx.createBufferSource(); src.buffer = buf; src.connect(mic); src.start();
@@ -39,6 +46,7 @@ async function start(sc) {
     ctx ??= new AudioContext({ sampleRate: 48000 }); await ctx.resume(); mic ??= virtualMic();
     await Promise.all(sc.rules.map(r => fetch("/tts?text=" + encodeURIComponent(r[1]))));   // warm the cache so replies are quick
   }
+  if (sc) await setNoise(sc.noise);
   const res = window.result = { id: sc?.id ?? null, run: null, done: false, notes: [], transcript: [] };
   const broken = $("broken").checked || sc?.broken;
   call = new BolnaWebCall({ sessionUrl: "/api/bolna-session" + (broken ? "?broken" : ""), transcript: "final" });
@@ -53,12 +61,14 @@ async function start(sc) {
     if (busy || !spokeSince || call.getState() !== "active") return;
     const lines = call.getTranscript().filter(l => l.role === "assistant");
     const last = lines.at(-1)?.text ?? "", quiet = Date.now() - lastLoud;
-    if (quiet < (FILLER.test(last) ? 9000 : 1500)) return;
-    if (/goodbye/i.test(last) && quiet > 6000) { res.notes.push("goodbye heard, hung up"); return call.stop(); }
+    const o = sc.rules.findIndex((r, n) => r[2] === "over" && !used.has(n) && new RegExp(r[0], "i").test(last));
+    if (o >= 0 && quiet < 400) { used.add(o); busy = true; res.notes.push(`t=${Math.round((Date.now() - t0) / 1000)}s talk over: ${sc.rules[o][1]}`); await say(sc.rules[o][1]); spokeSince = false; busy = false; return; }
+    if (quiet < (FILLER.test(last) || /एक क्षण|नोट कर रही|लिंक बना रही/.test(last) ? 9000 : 900)) return;
+    if (/goodbye/i.test(last) && quiet > 5000) { res.notes.push("goodbye heard, hung up"); return call.stop(); }
     busy = true;
-    const i = sc.rules.findIndex((r, n) => !used.has(n) && new RegExp(r[0], "i").test(last));
+    const i = sc.rules.findIndex((r, n) => !used.has(n) && r[2] !== "over" && new RegExp(r[0], "i").test(last));
     if (i >= 0) { used.add(i); misses = 0; res.notes.push(`t=${Math.round((Date.now() - t0) / 1000)}s say: ${sc.rules[i][1]}`); await say(sc.rules[i][1]); }
-    else if (used.size === sc.rules.length || ++misses > 40) { if (quiet > 9000) { res.notes.push("script finished, hung up"); call.stop(); } }
+    else if (used.size === sc.rules.length || ++misses > 40) { if (quiet > 5000) { res.notes.push("script finished, hung up"); call.stop(); } }
     else if (misses === 1) res.notes.push("no rule for: " + last);
     if (i >= 0) { spokeSince = false; lastLoud = Date.now(); }
     busy = false;

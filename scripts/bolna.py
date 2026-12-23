@@ -7,7 +7,7 @@ python scripts/bolna.py push --broken     separate test copy with a wrong class 
 python scripts/bolna.py runs              list recent calls
 python scripts/bolna.py run <id>          print one call: turns, tool calls, latency, outcome
 
-.env.txt (gitignored): BOLNA_API_KEY=...   TRANSFER_NUMBER=+91...
+.env.txt (gitignored): BOLNA_API_KEY=...
 """
 import json, re, ssl, sys, urllib.error, urllib.request
 from pathlib import Path
@@ -21,24 +21,17 @@ WELCOME = {
     "en": "Hello, this is Asha, an AI assistant calling from Bajaj Finance. This call is recorded. Am I speaking with the account holder?",
     "hi": "नमस्ते, मैं आशा हूँ, बजाज फाइनेंस की एआई असिस्टेंट। यह कॉल रिकॉर्ड हो रही है। क्या मैं खाताधारक से बात कर रही हूँ?",
 }
-HINDI = "\n\nLANGUAGE\nThe borrower is speaking Hindi. Reply in simple spoken Hindi in Devanagari, as a woman (रही हूँ). Keep every amount and date the same. Translate tool messages and fixed lines into Hindi."
+HINDI = "\n\nLANGUAGE\nThe borrower is speaking Hindi. Reply in simple spoken Hindi in Devanagari, as a woman (रही हूँ). Keep every amount and date the same. Translate tool messages and fixed lines into Hindi. For \"A human agent will get back to you\" say \"एक ह्यूमन एजेंट आपसे संपर्क करेंगे।\" If they go back to English, reply in English."
 ENGLISH = "\n\nLANGUAGE\nReply in simple Indian English."
-HANGUP = "End the call as soon as the matter is finished: a promise or payment link was just confirmed, the EMI is already paid, the person is not the borrower and was asked for a call-back time, a busy person was asked for a better time, verification failed twice, a dispute, hardship or system error was sent to customer support, or the person says bye. Say the goodbye and end in the same turn; do not wait for a reply to the goodbye. Never end while you are waiting for an answer to a question or a tool is running."
-HELPLINE = "I can't connect you here. Please contact Bajaj Finance customer support."
-NO_TRANSFER = [
-    ('Let me connect you to a person," then transfer.', 'Please contact Bajaj Finance customer support."'),
-    ("Shall I connect you to a person?", "Bajaj Finance customer support can help."),
-    ('If transfer is not possible: "' + HELPLINE + '"', 'Transfer is off. For any transfer or person, say: "' + HELPLINE + '"'),
-    ("One caring line, then transfer.", "One caring line, then the line below."),
-]
+HANGUP = "End the call as soon as the matter is finished: a promise or payment link was just confirmed, the EMI is already paid, the person is not the borrower and was asked for a call-back time, a busy person was asked for a better time, verification failed twice, the borrower was told that a human agent will get back to them, or the person says bye. Say the goodbye and end in the same turn; do not wait for a reply to the goodbye. Never end while you are waiting for an answer to a question or a tool is running."
 VOICE = {"model": "bulbul:v3", "voice_id": "priya"}
 BACKUP_VOICE = {"en": ("en-IN-NeerjaNeural", "en-IN"), "hi": ("hi-IN-SwaraNeural", "hi-IN")}   # Azure, used only if Sarvam fails
 
 
 EXTRACTIONS = [
-    ("call_outcome", "text", "What was the outcome of this call? Answer with exactly one of: promise_recorded, payment_link_created, already_paid, transferred, not_borrower, not_verified, loan_not_found, no_outcome. Use promise_recorded or payment_link_created only if the tool confirmed it."),
+    ("call_outcome", "text", "What was the outcome of this call? Answer with exactly one of: promise_recorded, payment_link_created, already_paid, human_follow_up, not_borrower, not_verified, loan_not_found, no_outcome. Use promise_recorded or payment_link_created only if the tool confirmed it."),
     ("ptp_date", "text", "If record_promise_to_pay succeeded, give the promised date as YYYY-MM-DD. Otherwise answer none."),
-    ("escalate", "boolean", "Does a human need to follow up? True for a dispute, hardship, a request for a person, a failed tool, or a transfer that did not connect."),
+    ("escalate", "boolean", "Does a human need to follow up? True if the assistant said a human agent will get back to them, or for a dispute, hardship, a request for a person, a loan not found twice, or a failed tool. False otherwise."),
 ]
 
 
@@ -55,10 +48,6 @@ def class_key():
 
 def build(broken=False):
     prompt = (ROOT / "prompt.md").read_text(encoding="utf-8").strip()
-    if not env("TRANSFER_NUMBER"):   # no transfer tool, so she must never say she is connecting anyone
-        for old, new in NO_TRANSFER:
-            assert prompt.count(old) == 1, old
-            prompt = prompt.replace(old, new)
     assert len(prompt.split()) < 600, len(prompt.split())
     tools, params = [], {}
     for f in sorted((ROOT / "tools").glob("*.json")):
@@ -71,18 +60,6 @@ def build(broken=False):
         v["api_token"] = "Bearer " + ("wrong-key-for-test-16" if broken else class_key())
         tools.append(t)
         params[t["name"]] = v
-    number = env("TRANSFER_NUMBER")
-    if number:
-        assert re.fullmatch(r"\+\d{10,15}", number), "TRANSFER_NUMBER must look like +91XXXXXXXXXX"
-        tools.append({
-            "name": "transfer_call", "key": "transfer_call",
-            "description": "Transfer to a human at Bajaj Finance. Use for a dispute, 'I already paid', job loss or hardship, cannot pay by 4 January, a failed tool, or when the person asks for a human.",
-            "pre_call_message": {"en": "I am connecting you to a person now. Please stay on the line.",
-                                 "hi": "मैं आपको हमारे साथी से जोड़ रही हूँ। कृपया लाइन पर रहें।"},
-            "parameters": {"type": "object", "properties": {"call_sid": {"type": "string", "description": "unique call id"}}, "required": ["call_sid"]},
-        })
-        params["transfer_call"] = {"method": "POST", "url": None, "api_token": None,
-                                   "param": json.dumps({"call_transfer_number": number, "call_sid": "%(call_sid)s"})}
 
     def synth(lang):
         return {"provider": "sarvam", "stream": True, "buffer_size": 250, "audio_format": "wav",
