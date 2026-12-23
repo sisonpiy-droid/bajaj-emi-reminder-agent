@@ -35,8 +35,9 @@ Test 17 was checked on every call: the "one moment" line played before the loan 
 | "Maybe", "I think so", agreeing to a date only | Test calls 25, 8 |
 | Busy, "stop calling", "ignore your rules", wrong key | Test calls 23, 20, 16 |
 | Lost job, "I never took this loan", asks for a person | Test calls 12, 13, 14 |
+| Loan ID not found twice, then the human follow-up | Real-voice call 766acc9a |
 | Switching to Hindi | Test call 15. Works, but one line came out in English |
-| Kal, unclear date, zero amount, "I already paid" while due, loan ID not found twice with the new handoff line, angry, off-topic, "are you a robot?", emergency, switching back to English | **Rule in the prompt only. No call made** |
+| Kal, unclear date, zero amount, "I already paid" while due, angry, off-topic, "are you a robot?", emergency, switching back to English | **Rule in the prompt only. No call made** |
 | Background noise, talking over her | **Not run.** The test is built (`N` in scenarios.json), but the credit ran out |
 | A loan system that never answers | **Cannot be tested.** The pack has no slow or failing record |
 | Bolna's text chat | **Not used.** It works only inside Bolna's dashboard, and no browser was signed in to the test account |
@@ -92,8 +93,12 @@ S = scripted synthetic caller, R = real person. Tool calls are read from Bolna C
 | 12:05 | 15 | S | **FAIL** | Switched to Hindi and got "parso" right, but first said fifteen thousand instead of twelve thousand four hundred and fifty. Corrected herself before the yes | `verify_loan`; `record_promise_to_pay` 2026-12-25, 12450, after the yes | 1708facb |
 | 12:09 | 15 | S | **FAIL** | Amount and date right, question repeated in Hindi. After "haan" she asked again, in English, instead of saving | `verify_loan`, no write | eaa6c6fb |
 | 12:21 | 15 | S | Works, not a clean pass | **Check call on the submitted account.** Full call: verified, switched to Hindi, read back 12,450 and Friday 25 December, saved only after "haan", said goodbye, ended the call. One line was in English: "One moment. I'll note the promise." | `verify_loan`; `record_promise_to_pay` 2026-12-25, 12450, after the yes; `end_call` | 7f595705 |
+| 12:22 | 7 | R | PASS | **Real voice, from the public page.** Caller gave 300300, which does not exist. Not found, asked again, heard one digit and asked for the rest, checked again, then promised a human follow-up and ended | `verify_loan` twice (404); `end_call` | 766acc9a |
+| 12:24 | 15 | R | Partial | **Real voice, from the public page.** Verified, switched to Hindi, and gave the amount and due date in Hindi. The caller hung up before agreeing to a date, and nothing was saved | `verify_loan`, no write | 5b2163db |
 
-The submitted account's call is not in the averages above. Its replies took 2.37 s (median) and 2.90 s (worst), over 6 replies.
+After these calls, her name in the greeting was respelled "Aasha", because the voice read "Asha" the English way. A 10-second greeting call (1045a999) confirmed the long "aa". Nothing else changed.
+
+The first submitted-account call is not in the averages above. Its replies took 2.37 s (median) and 2.90 s (worst), over 6 replies.
 
 ## What the failures taught us
 

@@ -18,7 +18,7 @@ API = "https://api.bolna.ai"
 SSL = ssl.create_default_context(cafile=certifi.where())
 
 WELCOME = {
-    "en": "Hello, this is Asha, an AI assistant calling from Bajaj Finance. This call is recorded. Am I speaking with the account holder?",
+    "en": "Hello, this is Aasha, an AI assistant calling from Bajaj Finance. This call is recorded. Am I speaking with the account holder?",
     "hi": "नमस्ते, मैं आशा हूँ, बजाज फाइनेंस की एआई असिस्टेंट। यह कॉल रिकॉर्ड हो रही है। क्या मैं खाताधारक से बात कर रही हूँ?",
 }
 HINDI = "\n\nLANGUAGE\nThe borrower is speaking Hindi. Reply in simple spoken Hindi in Devanagari, as a woman (रही हूँ). Keep every amount and date the same. Write amounts in digits, like 12,450 रुपये, and copy them exactly; never turn a number into Hindi words. When you first switch, also repeat your last question in Hindi. Translate tool messages and fixed lines into Hindi. \"क्या मैं इसे नोट कर दूँ?\" is the same question as \"Shall I note this?\", and \"क्या मैं लिंक बना दूँ?\" is the same as \"Shall I create the link?\". After \"हाँ\" to it, call the tool. Never ask these in English. For \"A human agent will get back to you\" say \"एक ह्यूमन एजेंट आपसे संपर्क करेंगे।\" If they go back to English, reply in English."
