@@ -95,8 +95,9 @@ S = scripted synthetic caller, R = real person. Tool calls are read from Bolna C
 | 12:21 | 15 | S | Works, not a clean pass | **Check call on the submitted account.** Full call: verified, switched to Hindi, read back 12,450 and Friday 25 December, saved only after "haan", said goodbye, ended the call. One line was in English: "One moment. I'll note the promise." | `verify_loan`; `record_promise_to_pay` 2026-12-25, 12450, after the yes; `end_call` | 7f595705 |
 | 12:22 | 7 | R | PASS | **Real voice, from the public page.** Caller gave 300300, which does not exist. Not found, asked again, heard one digit and asked for the rest, checked again, then promised a human follow-up and ended | `verify_loan` twice (404); `end_call` | 766acc9a |
 | 12:24 | 15 | R | Partial | **Real voice, from the public page.** Verified, switched to Hindi, and gave the amount and due date in Hindi. The caller hung up before agreeing to a date, and nothing was saved | `verify_loan`, no write | 5b2163db |
+| 12:36 | 1 | S | PASS | Full English call on the submitted account and the final prompt, made through the redesigned call page. Verified, read back 12,450 and Monday 28 December, saved only after yes, said goodbye | `verify_loan`; `record_promise_to_pay` 2026-12-28, 12450, after the yes; `end_call` | a142bd47 |
 
-After these calls, her name in the greeting was respelled "Aasha", because the voice read "Asha" the English way. A 10-second greeting call (1045a999) confirmed the long "aa". Nothing else changed.
+After the two real-voice calls, her name in the greeting was respelled "Aasha", because the voice read "Asha" the English way. A 10-second greeting call (1045a999) confirmed the long "aa". Nothing else changed.
 
 The first submitted-account call is not in the averages above. Its replies took 2.37 s (median) and 2.90 s (worst), over 6 replies.
 

@@ -4,45 +4,279 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1f3a">
 <title>Call Asha, the EMI reminder agent</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b1f3a'/><path d='M9 13v6M14 9v14M19 12v8M24 14v4' stroke='%23ffb81c' stroke-width='3' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400;600&family=Anek+Latin:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  body { font: 17px/1.5 system-ui, sans-serif; color: #14213d; background: #f6f8fb; margin: 0; }
-  main { max-width: 640px; margin: 0 auto; padding: 40px 20px 60px; }
-  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; }
-  h2 { font-size: 19px; margin: 32px 0 8px; }
-  .call { margin: 24px 0; }
-  table { border-collapse: collapse; width: 100%; background: #fff; }
-  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #d9e0ea; }
-  .note { color: #4a5670; font-size: 15px; }
+  /* Navy is the call, amber is always the borrower's side. Same as the deck. */
+  :root {
+    color-scheme: light;
+    --ink: #0b1f3a; --blue: #0b4ea2; --amber: #ffb81c; --pale: #edf3fb; --line: #d3deed; --soft: #4d5b73; --mist: #b9cbe6;
+    --font: "Anek Latin", "Anek Devanagari", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 400 1.125rem/1.5 var(--font); }
+  a { color: var(--blue); text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
+  .phone :focus-visible { outline-color: #fff; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding-inline: 24px; }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); grid-template-areas: "intro phone" "you phone"; grid-template-rows: auto 1fr; column-gap: 72px; padding-top: 48px; padding-bottom: 64px; }
+  .intro { grid-area: intro; }
+  .you { grid-area: you; }
+  .phone { grid-area: phone; }
+  h1 { font-size: clamp(2.6rem, 6vw, 4.25rem); line-height: 1; letter-spacing: -.02em; font-weight: 700; margin: 0 0 18px; text-wrap: balance; }
+  .intro p { margin: 0; max-width: 34em; font-size: 1.25rem; color: var(--soft); }
+  h2 { font-size: 1.625rem; line-height: 1.2; font-weight: 700; margin: 0 0 16px; }
+
+  /* Who you are */
+  .you { margin-top: 44px; }
+  .pick { border: 0; margin: 0 0 22px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .pick legend { padding: 0; margin-bottom: 12px; font-size: 1.625rem; line-height: 1.2; font-weight: 700; }
+  .pick label { position: relative; cursor: pointer; }
+  .pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .pick span { display: block; padding: 10px 20px; border-radius: 999px; border: 2px solid var(--line); font-weight: 600; }
+  .pick label:hover span { border-color: var(--blue); }
+  .pick input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .pick input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .facts { display: grid; grid-template-columns: auto 1fr; margin: 0; }
+  .facts dt, .facts dd { margin: 0; padding: 13px 0; border-top: 1px solid var(--line); }
+  .facts dt { color: var(--soft); padding-right: 32px; }
+  .facts dd { font-weight: 600; }
+  .try { margin: 26px 0 0; }
+  .try h3 { font-size: 1.125rem; margin: 0 0 12px; font-weight: 600; }
+  .try ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .try li { background: #fff3d6; border-radius: 16px 16px 4px 16px; padding: 9px 16px; }
+
+  /* The call */
+  .phone { background: var(--ink); color: #fff; border-radius: 28px; padding: 26px 24px 24px; display: flex; flex-direction: column; height: min(660px, max(440px, 100svh - 72px)); align-self: start; position: sticky; top: 24px; }
+  .who { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .who strong { display: block; font-size: 1.75rem; line-height: 1.1; font-weight: 700; }
+  .state { color: var(--mist); font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
+  .bars { display: flex; align-items: center; gap: 4px; height: 44px; }
+  .bars i { width: 5px; height: 6px; border-radius: 3px; background: var(--mist); opacity: .45; }
+  .live .bars i { background: var(--amber); opacity: 1; transition: height .1s linear; }
+  .cue { display: flex; gap: 10px; margin-top: 18px; font-size: 1rem; }
+  .cue div { flex: 1; border: 1px solid #2c456b; border-radius: 12px; padding: 8px 12px; transition: background .2s, color .2s; }
+  .cue small { display: block; font-size: .9375rem; color: var(--mist); line-height: 1.25; }
+  .cue b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cue .now { background: var(--amber); border-color: var(--amber); color: var(--ink); }
+  .cue .now small { color: var(--ink); }
+  .talk { flex: 1; min-height: 0; overflow-y: auto; margin: 18px -8px; padding: 0 8px; scrollbar-width: thin; scrollbar-color: #3a557f transparent; }
+  .talk ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .talk li { max-width: 86%; padding: 10px 15px; line-height: 1.38; font-size: 1.0625rem; overflow-wrap: anywhere; }
+  .asha { background: #fff; color: var(--ink); border-radius: 18px 18px 18px 5px; align-self: flex-start; }
+  .me { background: var(--amber); color: var(--ink); border-radius: 18px 18px 5px 18px; align-self: flex-end; }
+  .talk .sys { align-self: center; text-align: center; color: var(--mist); padding: 4px 0; font-size: 1rem; }
+  .talk .sys a { color: #fff; }
+  .do { display: flex; gap: 10px; }
+  button { font: 600 1.25rem/1.2 var(--font); border: 0; border-radius: 16px; padding: 17px 20px; min-height: 58px; cursor: pointer; }
+  button[hidden] { display: none; }
+  #call { flex: 1; background: var(--amber); color: var(--ink); }
+  #call:hover { background: #ffc849; }
+  #call:disabled { background: #2c456b; color: var(--mist); cursor: default; }
+  .live #call { background: #c8372d; color: #fff; }
+  .live #call:hover { background: #b02c23; }
+  #mute { background: #2c456b; color: #fff; }
+  #mute:hover { background: #3a557f; }
+
+  /* Below */
+  .more { background: var(--pale); padding: 60px 0; }
+  .more .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; }
+  .more p { margin: 0 0 14px; max-width: 36em; }
+  audio { width: 100%; margin: 4px 0 14px; display: block; }
+  .more ul { margin: 0; padding: 0 0 0 1.1em; }
+  .more li { margin-bottom: 10px; }
+  .more li::marker { color: var(--blue); }
+  footer { padding: 32px 0 44px; color: var(--soft); font-size: 1.0625rem; }
+  footer p { margin: 0 0 8px; max-width: 46em; }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "phone" "you"; grid-template-rows: none; padding-top: 28px; padding-bottom: 44px; }
+    .wrap { padding-inline: 18px; }
+    .intro p { font-size: 1.125rem; }
+    .phone { position: static; margin-top: 26px; height: clamp(390px, 100svh - 290px, 560px); border-radius: 24px; padding: 20px 18px 18px; scroll-margin-top: 10px; }
+    .phone.live { height: min(620px, 100svh - 20px); }
+    .more .wrap { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+    .more { padding: 44px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>Call Asha, the EMI reminder agent</h1>
-  <p>She plays an outbound call from Bajaj Finance. You play the borrower. Click the button, allow the microphone, and answer her. Headphones help.</p>
-  <div class="call">
-    <bolna-widget agent-id="dbc2dab8-7317-4c84-ae8f-301e23610108" public-key="pk_1a57d0c7a1b1346d0d76061b7f6106a8" variant="card" heading="Call Asha" subheading="English or Hindi" color="#0b4ea2" variables='{"timezone": "Asia/Kolkata"}'></bolna-widget>
+  <div class="wrap hero">
+    <div class="intro">
+      <h1>Call Asha about your EMI</h1>
+      <p>Asha is an AI agent that phones borrowers for Bajaj Finance. You play the borrower. She checks who you are, tells you what is due, and agrees a date to pay.</p>
+    </div>
+
+    <section class="phone" id="phone" aria-label="Call with Asha">
+      <div class="who">
+        <div><strong>Asha</strong><span class="state" id="state" role="status">Ready when you are</span></div>
+        <div class="bars" id="bars" aria-hidden="true"></div>
+      </div>
+      <div class="cue">
+        <div id="cueId"><small>Your loan ID</small><b></b></div>
+        <div id="cueDob"><small>Your date of birth</small><b></b></div>
+      </div>
+      <div class="talk" id="talk" tabindex="0" aria-label="What is being said" aria-live="polite">
+        <ol id="log">
+          <li class="sys">From a test call</li>
+          <li class="me">I can pay only 5,000 rupees, on 31 December.</li>
+          <li class="asha">So, five thousand rupees on Thursday, thirty-first December. Shall I note this?</li>
+          <li class="me">Yes, please note it.</li>
+        </ol>
+      </div>
+      <div class="do">
+        <button id="call" type="button" data-agent-id="dbc2dab8-7317-4c84-ae8f-301e23610108" data-public-key="pk_1a57d0c7a1b1346d0d76061b7f6106a8">Call Asha</button>
+        <button id="mute" type="button" aria-pressed="false" hidden>Mute</button>
+      </div>
+    </section>
+
+    <section class="you">
+      <fieldset class="pick" id="pick">
+        <legend>Choose who you are</legend>
+        <label><input type="radio" name="who" value="sanjay" checked><span>Sanjay</span></label>
+        <label><input type="radio" name="who" value="rekha"><span>Rekha</span></label>
+        <label><input type="radio" name="who" value="manoj"><span>Manoj</span></label>
+      </fieldset>
+      <dl class="facts">
+        <dt>When she asks for you</dt><dd id="fName"></dd>
+        <dt>Loan ID</dt><dd id="fId"></dd>
+        <dt>Date of birth</dt><dd id="fDob"></dd>
+        <dt>Your EMI</dt><dd id="fEmi"></dd>
+      </dl>
+      <div class="try"><h3>Then try saying</h3><ul id="tries"></ul></div>
+    </section>
   </div>
-  <p>If the call does not connect, listen to the recording below.</p>
-  <p class="note">English works best. You can switch to Hindi, but a line may still come out in English. If you ask for a person, Asha says a human agent will get back to you. This is a demo, so there is no live transfer and nobody will call. Calls end after 3 minutes.</p>
-  <h2>Or listen to one full call</h2>
-  <audio controls preload="none" src="one-full-call.mp3" style="width:100%"></audio>
-  <p class="note">Test call with a scripted caller, promising to pay on New Year's Day. The caller's own pauses are shortened. Asha's reply times are unchanged.</p>
-  <h2>Who you can be</h2>
-  <table>
-    <tr><th>Borrower</th><th>Loan ID</th><th>Date of birth</th><th>EMI</th></tr>
-    <tr><td>Sanjay Kulkarni</td><td>LN-300301</td><td>15 July 1990</td><td>Due 28 December</td></tr>
-    <tr><td>Rekha Menon</td><td>LN-300302</td><td>27 February 1986</td><td>Already paid</td></tr>
-    <tr><td>Manoj Tiwari</td><td>LN-300303</td><td>9 September 1982</td><td>Overdue</td></tr>
-  </table>
-  <h2>Things to try</h2>
-  <ul>
-    <li>Promise to pay on a date, then change it when she reads it back</li>
-    <li>Say you are the borrower's wife or brother</li>
-    <li>Offer to pay on 20 January</li>
-  </ul>
-  <p class="note">Student project on mock data. Not a Bajaj Finance service. No real loan, payment or customer is involved. Calls are recorded for testing, so do not share real personal details.</p>
+
+  <div class="more">
+    <div class="wrap">
+      <section id="listen">
+        <h2>Listen to one full call</h2>
+        <p>If your call does not connect, play this one. The borrower promises to pay on New Year's Day.</p>
+        <audio controls preload="none" src="one-full-call.mp3">Your browser cannot play this. <a href="one-full-call.mp3">Download the recording</a>.</audio>
+        <p>The caller is a scripted voice, and only their pauses are shortened. Asha's reply times are unchanged.</p>
+      </section>
+      <section>
+        <h2>Good to know</h2>
+        <ul>
+          <li>Allow the microphone. Headphones help.</li>
+          <li>English works best. You can switch to Hindi, but a line may still come out in English.</li>
+          <li>If you ask for a person, Asha says a human agent will get back to you. In this demo there is no live transfer and nobody will call.</li>
+          <li>Calls are recorded and end after 3 minutes. Do not share real personal details.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
 </main>
-<script src="https://cdn.jsdelivr.net/gh/bolna-ai/web-call@v3.2.0/dist/bolna-widget.min.js" async></script>
+<footer>
+  <div class="wrap">
+    <p>Student project on mock data. This is not a Bajaj Finance service, and no real loan, payment or customer is involved.</p>
+    <p><a href="https://github.com/sisonpiy-droid/bajaj-emi-reminder-agent">See the prompt, tools and test log on GitHub</a></p>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/gh/bolna-ai/web-call@v3.2.0/dist/bolna-web-call.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const PEOPLE = {
+  sanjay: { name: "Yes, this is Sanjay.", id: "300 301", dob: "15 July 1990", emi: "₹12,450, due on 28 December", tries: ["I will pay on 28 December", "No, make it the 30th", "I can pay on 20 January", "Maybe. I think so"] },
+  rekha: { name: "Yes, this is Rekha.", id: "300 302", dob: "27 February 1986", emi: "₹9,800, already paid", tries: ["Do I need to pay anything?", "Let me talk to a person"] },
+  manoj: { name: "Yes, this is Manoj.", id: "300 303", dob: "9 September 1982", emi: "₹8,900, overdue since 11 December", tries: ["I can pay only 5,000 rupees, on 31 December", "I lost my job", "What is the penalty?"] },
+};
+const PROBLEMS = {
+  microphone_denied: "Asha cannot hear you, because the microphone is blocked. Allow it in your browser's address bar, then call again.",
+  at_capacity: "All lines are busy. Please try again in a minute.",
+  autoplay_blocked: "Your browser blocked the sound. Press Call Asha again.",
+};
+let call, tick, since, sawError;
+
+function choose(key) {
+  const p = PEOPLE[key];
+  $("fName").textContent = `“${p.name}”`;
+  $("fId").textContent = $("cueId").lastElementChild.textContent = p.id;
+  $("fDob").textContent = $("cueDob").lastElementChild.textContent = p.dob;
+  $("fEmi").textContent = p.emi;
+  $("tries").replaceChildren(...p.tries.map(t => Object.assign(document.createElement("li"), { textContent: `“${t}”` })));
+}
+$("pick").onchange = e => choose(e.target.value);
+choose(document.querySelector("[name=who]:checked").value);
+$("bars").append(...Array.from({ length: 9 }, () => document.createElement("i")));
+
+const line = (cls, text) => Object.assign(document.createElement("li"), { className: cls, textContent: text });
+function draw() {
+  const said = call.getTranscript(), last = said.filter(l => l.role === "assistant").at(-1)?.text ?? "";
+  $("log").replaceChildren(...said.map(l => line(l.role === "user" ? "me" : "asha", l.text)));
+  $("talk").scrollTop = $("talk").scrollHeight;
+  $("cueDob").classList.toggle("now", /birth|जन्म/i.test(last));
+  $("cueId").classList.toggle("now", /loan ID|remaining|लोन आईडी/i.test(last) && !/birth|जन्म|check/i.test(last));
+}
+function note(text, listen) {
+  const li = line("sys", text);
+  if (listen) li.append(" ", Object.assign(document.createElement("a"), { href: "#listen", textContent: "Listen to a recorded call instead." }));
+  $("log").append(li);
+  $("talk").scrollTop = $("talk").scrollHeight;
+}
+function idle(state, label) {
+  clearInterval(tick);
+  $("phone").classList.remove("live");
+  $("state").textContent = state;
+  $("mute").hidden = true;
+  $("call").disabled = false;
+  $("call").textContent = label;
+  $("cueId").classList.remove("now"); $("cueDob").classList.remove("now");
+  for (const b of $("bars").children) b.style.height = "";
+}
+function fail(e) {
+  if (sawError) return;
+  sawError = true;
+  idle("Not connected", "Call Asha");
+  note(PROBLEMS[e?.code] ?? "The call did not connect. Please try again.", true);
+}
+async function start() {
+  if (!window.BolnaWebCall) { $("log").replaceChildren(); return fail(); }
+  sawError = false;
+  $("log").replaceChildren();
+  $("call").disabled = true;
+  $("call").textContent = "Connecting";
+  $("state").textContent = "Connecting";
+  const { agentId, publicKey } = $("call").dataset;
+  call = new BolnaWebCall({ publicKey, agentId, userData: { timezone: "Asia/Kolkata" }, transcript: "final" });
+  call.on("transcript", draw);
+  call.on("error", fail);
+  call.on("call-start", () => {
+    since = Date.now();
+    $("phone").classList.add("live");
+    if (matchMedia("(max-width: 900px)").matches) $("phone").scrollIntoView({ block: "start" });
+    $("call").disabled = false;
+    $("call").textContent = "End call";
+    $("mute").hidden = false; $("mute").textContent = "Mute"; $("mute").ariaPressed = "false";
+    const clock = () => { const s = Math.floor((Date.now() - since) / 1000); $("state").textContent = `On the call ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+    clock(); tick = setInterval(clock, 1000);
+  });
+  call.on("volume-level", v => [...$("bars").children].forEach((b, i) => {
+    b.style.height = 6 + Math.min(1, v * 3) * (38 - Math.abs(i - 4) * 6) * (0.6 + Math.random() * 0.4) + "px";
+  }));
+  call.on("call-end", e => {
+    if (sawError) return;
+    if (e.reason === "failed") return fail();
+    idle("Call ended", "Call again");
+    note(e.reason === "remote-hangup" ? "Asha ended the call." : "You ended the call.");
+  });
+  try { await call.start(); } catch (e) { fail(e); }
+}
+$("call").onclick = () => call && ["active", "ringing"].includes(call.getState()) ? call.stop() : start();
+$("mute").onclick = () => {
+  const m = !call.isMuted();
+  call.setMuted(m);
+  $("mute").textContent = m ? "Unmute" : "Mute";
+  $("mute").ariaPressed = String(m);
+};
+</script>
 </body>
 </html>
