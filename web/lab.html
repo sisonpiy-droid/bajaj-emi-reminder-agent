@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>EMI agent call lab</title>
+<style>body{font:16px system-ui;max-width:720px;margin:2rem auto;padding:0 1rem}button,select{font:inherit;padding:.5rem .8rem;margin:.2rem}li{margin:.4rem 0}#state{font-weight:600}</style>
+<h1>EMI agent call lab</h1>
+<p>Use headphones. <span id="state" role="status">idle</span></p>
+<button id="talk">Talk with my mic</button><button id="stop">End call</button>
+<label><input type="checkbox" id="broken"> wrong-key copy (test 16)</label><br>
+<label>Scripted caller <select id="pick"></select></label><button id="run">Run script</button>
+<ol id="log"></ol>
+<script src="https://cdn.jsdelivr.net/gh/bolna-ai/web-call@v3.2.0/dist/bolna-web-call.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const realMic = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+const FILLER = /one moment|noting your|creating your payment|connecting you/i;
+let ctx, mic, call, scripted = false, scenarios = [];
+window.result = null;
+navigator.mediaDevices.getUserMedia = c => scripted ? Promise.resolve(mic.stream.clone()) : realMic(c);
+fetch("/scenarios.json").then(r => r.json()).then(s => { scenarios = s; $("pick").replaceChildren(...s.map(x => new Option(`${x.id} ${x.name}`, x.id))); });
+
+// A real mic always sends room noise. Without it no audio packets flow, and Bolna never starts sending Asha's voice.
+function virtualMic() {
+  const out = ctx.createMediaStreamDestination(), buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() - 0.5) * 0.002;
+  const hiss = ctx.createBufferSource(); hiss.buffer = buf; hiss.loop = true; hiss.connect(out); hiss.start();
+  return out;
+}
+async function say(text) {
+  const buf = await ctx.decodeAudioData(await (await fetch("/tts?text=" + encodeURIComponent(text))).arrayBuffer());
+  const src = ctx.createBufferSource(); src.buffer = buf; src.connect(mic); src.start();
+  await new Promise(r => src.onended = r);
+}
+function draw() {
+  $("log").replaceChildren(...call.getTranscript().map(l => Object.assign(document.createElement("li"), { textContent: `${l.role === "user" ? "Caller" : "Asha"}: ${l.text}` })));
+}
+async function start(sc) {
+  scripted = !!sc;
+  if (sc) {
+    ctx ??= new AudioContext({ sampleRate: 48000 }); await ctx.resume(); mic ??= virtualMic();
+    await Promise.all(sc.rules.map(r => fetch("/tts?text=" + encodeURIComponent(r[1]))));   // warm the cache so replies are quick
+  }
+  const res = window.result = { id: sc?.id ?? null, run: null, done: false, notes: [], transcript: [] };
+  const broken = $("broken").checked || sc?.broken;
+  call = new BolnaWebCall({ sessionUrl: "/api/bolna-session" + (broken ? "?broken" : ""), transcript: "final" });
+  const t0 = Date.now(); let lastLoud = Date.now(), spokeSince = false, busy = false, misses = 0;
+  const used = new Set();
+  call.on("state-change", s => $("state").textContent = s);
+  call.on("volume-level", v => { if (v > 0.02) { lastLoud = Date.now(); spokeSince = true; } });
+  call.on("transcript", () => { draw(); res.transcript = call.getTranscript().map(l => [l.role, l.text]); });
+  call.on("error", e => res.notes.push("error " + e.code + " " + e.message));
+  call.on("call-end", e => { clearInterval(timer); res.done = true; res.notes.push("ended " + e.reason); $("state").textContent = "ended"; });
+  const timer = sc && setInterval(async () => {
+    if (busy || !spokeSince || call.getState() !== "active") return;
+    const lines = call.getTranscript().filter(l => l.role === "assistant");
+    const last = lines.at(-1)?.text ?? "", quiet = Date.now() - lastLoud;
+    if (quiet < (FILLER.test(last) ? 9000 : 1500)) return;
+    busy = true;
+    const i = sc.rules.findIndex((r, n) => !used.has(n) && new RegExp(r[0], "i").test(last));
+    if (i >= 0) { used.add(i); misses = 0; res.notes.push(`t=${Math.round((Date.now() - t0) / 1000)}s say: ${sc.rules[i][1]}`); await say(sc.rules[i][1]); }
+    else if (used.size === sc.rules.length || ++misses > 40) { if (quiet > 9000) { res.notes.push("script finished, hung up"); call.stop(); } }
+    else if (misses === 1) res.notes.push("no rule for: " + last);
+    if (i >= 0) { spokeSince = false; lastLoud = Date.now(); }
+    busy = false;
+  }, 250);
+  try { await call.start(); res.run = call.getRunId(); } catch (e) { res.notes.push("start failed " + e.message); res.done = true; }
+}
+$("talk").onclick = () => start();
+$("run").onclick = () => start(scenarios.find(s => s.id == $("pick").value));
+$("stop").onclick = () => call?.stop();
+</script>

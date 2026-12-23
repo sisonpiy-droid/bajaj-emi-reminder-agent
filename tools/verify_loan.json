@@ -1,6 +1,6 @@
 {
   "name": "verify_loan",
-  "description": "Use this first, as soon as the person has told you the loan ID and the borrower's date of birth. It verifies the borrower and returns the EMI amount, due date and status. If verified is false, ask for the date of birth again; never say the amount or any loan detail before verified is true.",
+  "description": "Use this first, but only after the person has actually said BOTH the loan ID and the borrower's date of birth in this call. If the date of birth has not been said yet, ask for it; never guess it or use an example value. It verifies the borrower and returns the EMI amount, due date and status. If verified is false, ask for the date of birth again and call this again with the new answer; never say the amount or any loan detail before verified is true.",
   "pre_call_message": {
     "en": "Thank you. One moment while I check your loan.",
     "hi": "धन्यवाद। एक क्षण दीजिए, मैं आपका लोन देख रही हूँ।"
@@ -14,7 +14,7 @@
       },
       "dob": {
         "type": "string",
-        "description": "Borrower's date of birth in YYYY-MM-DD format, for example 1990-07-15."
+        "description": "The date of birth the person said, converted by you to YYYY-MM-DD. Convert silently; never ask the person for a format."
       }
     },
     "required": [

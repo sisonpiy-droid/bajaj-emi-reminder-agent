@@ -5,7 +5,7 @@ python scripts/bolna.py voices            list Sarvam voices
 python scripts/bolna.py push              create the agent, or update it if it exists
 python scripts/bolna.py push --broken     separate test copy with a wrong class key (test 16)
 python scripts/bolna.py runs              list recent calls
-python scripts/bolna.py run <id>          print one call as JSON
+python scripts/bolna.py run <id>          print one call: turns, tool calls, latency, outcome
 
 .env.txt (gitignored): BOLNA_API_KEY=...   TRANSFER_NUMBER=+91...
 """
@@ -90,7 +90,7 @@ def build(broken=False):
                 "toolchain": {"execution": "sequential", "pipelines": [["transcriber", "llm", "synthesizer"]]},
                 "tools_config": {
                     "llm_agent": {"agent_type": "simple_llm_agent", "agent_flow_type": "streaming",
-                                  "llm_config": {"provider": "openai", "model": "gpt-5.4-mini", "temperature": 1, "max_tokens": 300,
+                                  "llm_config": {"provider": "openai", "model": "gpt-5.4-mini", "temperature": 1, "max_tokens": 600, "reasoning_effort": "low",
                                                  "fallbacks": [{"provider": "bedrock", "model": "bedrock/gpt-5.6-luna"}]}},
                     "transcriber": stt_en,
                     "synthesizer": synth("en"),
@@ -135,11 +135,30 @@ def add_extractions(agent_id):
         for n, kind, q in EXTRACTIONS]}))
 
 
+def show_run(run_id):
+    """Print a call with secrets masked."""
+    def clean(o, n=400):
+        s = o if isinstance(o, str) else json.dumps(o, ensure_ascii=False)
+        for secret in (env("BOLNA_API_KEY"), class_key()):
+            s = s.replace(secret, "<hidden>")
+        return " ".join(s.split())[:n]
+    r = call("GET", f"/executions/{run_id}")
+    print("status", r.get("status"), "| cost (cents)", r.get("total_cost"), "| seconds", r.get("conversation_time"))
+    for x in call("GET", f"/executions/{run_id}/log").get("data", []):
+        if x.get("component") not in ("webhook", "synthesizer"):
+            print(str(x.get("created_at"))[11:23], x.get("component"), x.get("type"), clean(x.get("data") or ""))
+    lat = r.get("latency_data") or {}
+    for part, field in (("transcriber", "turns"), ("llm", "turns"), ("synthesizer", "turns")):
+        print("latency", part, clean((lat.get(part) or {}).get(field) or [], 900))
+    print("extracted", clean(r.get("extracted_data") or {}, 900))
+
+
 def agent_file(broken):
     return ROOT / ("agent_id_broken.txt" if broken else "agent_id.txt")
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
     cmd, broken = (sys.argv[1:] or ["check"])[0], "--broken" in sys.argv
     f = agent_file(broken)
     if cmd == "check":
@@ -161,6 +180,6 @@ if __name__ == "__main__":
         for x in r.get("data", r):
             print(x["id"], x.get("status"), x.get("conversation_time"), x.get("created_at"))
     elif cmd == "run":
-        print(json.dumps(call("GET", f"/executions/{sys.argv[2]}"), indent=1, ensure_ascii=False))
+        show_run(sys.argv[2])
     else:
         sys.exit(__doc__)

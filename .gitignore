@@ -6,3 +6,5 @@ PASTE-THIS.txt
 __pycache__/
 .env*
 agent_id_broken.txt
+.tts/
+__pycache__/
