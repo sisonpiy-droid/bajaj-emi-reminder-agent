@@ -29,7 +29,7 @@ flowchart LR
   TTS -. "backup" .-> TTS2[None set]
 ```
 
-Solid lines were used in our test calls, except Hindi. Dotted lines are backups or plans, and none of them has been tested.
+Solid lines are how the live agent works. Hindi and the handoff have not been tested in a call. Dotted lines are backups or plans, and none of them has been tested.
 
 ## Why each part
 
