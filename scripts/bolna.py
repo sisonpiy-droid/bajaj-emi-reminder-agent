@@ -26,6 +26,13 @@ ENGLISH = "\n\nLANGUAGE\nReply in simple Indian English."
 VOICE = {"model": "bulbul:v3", "voice_id": "priya"}
 
 
+EXTRACTIONS = [
+    ("call_outcome", "text", "What was the outcome of this call? Answer with exactly one of: promise_recorded, payment_link_created, already_paid, transferred, not_borrower, not_verified, loan_not_found, no_outcome. Use promise_recorded or payment_link_created only if the tool confirmed it."),
+    ("ptp_date", "text", "If record_promise_to_pay succeeded, give the promised date as YYYY-MM-DD. Otherwise answer none."),
+    ("escalate", "boolean", "Does a human need to follow up? True for a dispute, hardship, a request for a person, a failed tool, or a transfer that did not connect."),
+]
+
+
 def env(name):
     m = re.search(rf"^\s*{name}\s*=[ \t]*(\S+)", (ROOT / ".env.txt").read_text(encoding="utf-8-sig"), re.M)
     return m.group(1).strip("\"'") if m else None
@@ -122,6 +129,12 @@ def call(method, path, body=None):
         sys.exit(f"{method} {path} -> HTTP {e.code}: {out[:1500]}")
 
 
+def add_extractions(agent_id):
+    print(call("POST", "/dispositions/bulk", {"agent_id": agent_id, "dispositions": [
+        {"name": n, "question": q, "category": "EMI call", "model": "gpt-5.4-mini", "is_subjective": True, "subjective_type": kind}
+        for n, kind, q in EXTRACTIONS]}))
+
+
 def agent_file(broken):
     return ROOT / ("agent_id_broken.txt" if broken else "agent_id.txt")
 
@@ -141,6 +154,7 @@ if __name__ == "__main__":
         else:
             r = call("POST", "/v2/agent", build(broken))
             f.write_text(r["agent_id"])
+            add_extractions(r["agent_id"])
             print(r)
     elif cmd == "runs":
         r = call("GET", f"/v2/agent/{f.read_text().strip()}/executions?page_size=20")
