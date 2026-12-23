@@ -9,7 +9,7 @@ python scripts/bolna.py run <id>          print one call: turns, tool calls, lat
 
 .env.txt (gitignored): BOLNA_API_KEY=...
 """
-import json, re, ssl, sys, urllib.error, urllib.request
+import json, os, re, ssl, sys, urllib.error, urllib.request
 from pathlib import Path
 import certifi
 
@@ -21,7 +21,7 @@ WELCOME = {
     "en": "Hello, this is Asha, an AI assistant calling from Bajaj Finance. This call is recorded. Am I speaking with the account holder?",
     "hi": "नमस्ते, मैं आशा हूँ, बजाज फाइनेंस की एआई असिस्टेंट। यह कॉल रिकॉर्ड हो रही है। क्या मैं खाताधारक से बात कर रही हूँ?",
 }
-HINDI = "\n\nLANGUAGE\nThe borrower is speaking Hindi. Reply in simple spoken Hindi in Devanagari, as a woman (रही हूँ). Keep every amount and date the same. Translate tool messages and fixed lines into Hindi. For \"A human agent will get back to you\" say \"एक ह्यूमन एजेंट आपसे संपर्क करेंगे।\" If they go back to English, reply in English."
+HINDI = "\n\nLANGUAGE\nThe borrower is speaking Hindi. Reply in simple spoken Hindi in Devanagari, as a woman (रही हूँ). Keep every amount and date the same. Write amounts in digits, like 12,450 रुपये, and copy them exactly; never turn a number into Hindi words. When you first switch, also repeat your last question in Hindi. Translate tool messages and fixed lines into Hindi. \"क्या मैं इसे नोट कर दूँ?\" is the same question as \"Shall I note this?\", and \"क्या मैं लिंक बना दूँ?\" is the same as \"Shall I create the link?\". After \"हाँ\" to it, call the tool. Never ask these in English. For \"A human agent will get back to you\" say \"एक ह्यूमन एजेंट आपसे संपर्क करेंगे।\" If they go back to English, reply in English."
 ENGLISH = "\n\nLANGUAGE\nReply in simple Indian English."
 HANGUP = "End the call as soon as the matter is finished: a promise or payment link was just confirmed, the EMI is already paid, the person is not the borrower and was asked for a call-back time, a busy person was asked for a better time, verification failed twice, the borrower was told that a human agent will get back to them, or the person says bye. Say the goodbye and end in the same turn; do not wait for a reply to the goodbye. Never end while you are waiting for an answer to a question or a tool is running."
 VOICE = {"model": "bulbul:v3", "voice_id": "priya"}
@@ -29,7 +29,7 @@ BACKUP_VOICE = {"en": ("en-IN-NeerjaNeural", "en-IN"), "hi": ("hi-IN-SwaraNeural
 
 
 EXTRACTIONS = [
-    ("call_outcome", "text", "What was the outcome of this call? Answer with exactly one of: promise_recorded, payment_link_created, already_paid, human_follow_up, not_borrower, not_verified, loan_not_found, no_outcome. Use promise_recorded or payment_link_created only if the tool confirmed it."),
+    ("call_outcome", "text", "What was the outcome of this call? Answer with exactly one of: promise_recorded, payment_link_created, already_paid, human_follow_up, not_borrower, not_verified, loan_not_found, no_outcome. Use promise_recorded or payment_link_created only if the tool confirmed it. Use human_follow_up whenever the assistant said a human agent will get back to them."),
     ("ptp_date", "text", "If record_promise_to_pay succeeded, give the promised date as YYYY-MM-DD. Otherwise answer none."),
     ("escalate", "boolean", "Does a human need to follow up? True if the assistant said a human agent will get back to them, or for a dispute, hardship, a request for a person, a loan not found twice, or a failed tool. False otherwise."),
 ]
@@ -108,7 +108,8 @@ def build(broken=False):
     }
 
 
-def call(method, path, body=None, account="BOLNA_API_KEY"):
+def call(method, path, body=None, account=None):
+    account = account or os.environ.get("BOLNA_ACCOUNT", "BOLNA_API_KEY")   # set BOLNA_ACCOUNT=MESA_BOLNA_API_KEY to read Mesa calls
     key = env(account)
     assert key, f"{account} is not in .env.txt"
     req = urllib.request.Request(API + path, method=method, data=None if body is None else json.dumps(body).encode(),

@@ -4,6 +4,7 @@ Run: python scripts/audio_gaps.py <call id> [more ids]
 Asha and the caller are on separate channels. Reply = the caller stops speaking, then Asha starts.
 Tool wait = Asha stops her "one moment" line, then speaks again. Needs ffmpeg."""
 import array
+import os
 import statistics
 import subprocess
 import sys
@@ -32,7 +33,7 @@ def recording(run_id):
         url = bolna.call("GET", f"/executions/{run_id}")["telephony_data"]["recording_url"]
         assert url.startswith("https://api.bolna.ai/"), "unexpected recording host"
         op = urllib.request.build_opener(DropKeyOnRedirect, urllib.request.HTTPSHandler(context=bolna.SSL))
-        f.write_bytes(op.open(urllib.request.Request(url, headers={"Authorization": "Bearer " + bolna.env("BOLNA_API_KEY")}), timeout=60).read())
+        f.write_bytes(op.open(urllib.request.Request(url, headers={"Authorization": "Bearer " + bolna.env(os.environ.get("BOLNA_ACCOUNT", "BOLNA_API_KEY"))}), timeout=60).read())
     return f
 
 
@@ -65,5 +66,5 @@ if __name__ == "__main__":
         found = list(pool.map(lambda f: gaps([(*x, c) for c in (0, 1) for x in speech(f, c)]), files))
     for run_id, (r, t) in zip(sys.argv[1:], found):
         print(run_id[:8], "reply", [round(x, 2) for x in r], "| Asha to Asha", [round(x, 2) for x in t])
-    for name, v in (("reply heard by the caller", [x for r, _ in found for x in r]), ("wait after 'one moment'", [x for _, t in found for x in t if x < 8])):
+    for name, v in (("reply heard by the caller", [x for r, _ in found for x in r if x >= 0]), ("wait after 'one moment'", [x for _, t in found for x in t if x < 8])):
         print(f"{name}: median {statistics.median(v):.2f} s, worst {max(v):.2f} s, count {len(v)}, over 3 s: {sum(x > 3 for x in v)}")

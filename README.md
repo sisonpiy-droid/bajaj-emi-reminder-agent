@@ -1,6 +1,6 @@
 # Bajaj Finance EMI reminder voice agent
 
-Asha is an outbound voice agent built on Bolna. She checks who she is speaking to, tells them their EMI amount and due date, and records a promise to pay or creates a payment link. She speaks English. Hindi is set up but not yet tested.
+Asha is an outbound voice agent built on Bolna. She checks who she is speaking to, tells them their EMI amount and due date, and records a promise to pay or creates a payment link. She speaks English. She can switch to Hindi, but that test has not passed yet.
 
 Student project for Mesa School, MRS #4. All loans, borrowers and payments are mock data. This is not a Bajaj Finance product.
 
@@ -22,15 +22,15 @@ flowchart LR
   LLM --> TTS[Voice<br/>Sarvam bulbul v3]
   TTS --> V
   LLM -- "verify_loan<br/>record_promise_to_pay<br/>send_payment_link" --> API[(Loan system<br/>mock class API)]
-  LLM -- "dispute, hardship,<br/>asks for a person" --> H[Handoff<br/>today: customer support line]
-  H -. "planned: live transfer" .-> P[Support person]
+  LLM -- "dispute, hardship,<br/>asks for a person" --> H[Handoff<br/>promises a human follow-up<br/>and marks the call]
+  H -. "pilot: live transfer" .-> P[Human agent]
   STT -. "backup" .-> STT2[Sarvam saaras v4]
   LLM -. "backup" .-> LLM2[GPT-5.6 Luna<br/>on Bedrock]
   TTS -. "backup" .-> TTS2[Azure Neerja<br/>Swara for Hindi]
   STT -. "backup for Hindi" .-> STT3[Deepgram nova-3]
 ```
 
-Solid lines are how the live agent works. Hindi and the handoff have not been tested in a call. Dotted lines are backups or plans, and none of them has been tested.
+Solid lines are how the live agent works, and all of them were used in test calls. Dotted lines are backups or plans, and none of them has been tested.
 
 ## Why each part
 
@@ -44,7 +44,7 @@ Solid lines are how the live agent works. Hindi and the handoff have not been te
 
 ## At 10,000 calls a day
 
-Our numbers: the median call lasted 90 seconds and cost ₹8.9. The rest is simple arithmetic.
+Our numbers: the median call lasted 88 seconds, so we use 1.5 minutes and cost ₹7.7. The rest is simple arithmetic.
 
 | What | Number |
 |---|---|
@@ -52,8 +52,8 @@ Our numbers: the median call lasted 90 seconds and cost ₹8.9. The rest is simp
 | Calls at once, spread evenly from 8 am to 7 pm | 15,000 / 660 minutes = about 23 |
 | Calls at once at the busiest time | about 70 (estimate: 3 times the average) |
 | What this account can do | 2 at once, so about 880 calls a day |
-| Loan system requests | about 12,400 a day (1.24 per call in our tests) |
-| Bolna cost | about ₹89,000 a day at our median call cost |
+| Loan system requests | about 12,300 a day (1.23 per call in our tests) |
+| Bolna cost | about ₹77,000 a day at our median call cost |
 
 **What breaks first:** the limit of 2 calls at once. Next is the loan system, because calls bunch up and we have never load tested it. After that, the limits of the speech, model and voice providers.
 
@@ -72,7 +72,7 @@ Our numbers: the median call lasted 90 seconds and cost ₹8.9. The rest is simp
 | Speech to text (Deepgram) | Bolna should switch to Sarvam saaras v4 | Yes. For Hindi, Sarvam is first and Deepgram nova-3 is the backup | No |
 | Language model (OpenAI) | Bolna should switch to GPT-5.6 Luna on Bedrock | Yes | No |
 | Voice (Sarvam) | Bolna should switch to Azure: Neerja for English, Swara for Hindi | Yes | No |
-| Loan system | She says she could not confirm it, gives the customer support line, and saves nothing | Yes | Yes, with a wrong key (test 16). A system that never answers was not tested |
+| Loan system | She says she could not confirm it, promises that a human agent will get back, and saves nothing | Yes | Yes, with a wrong key (test 16). A system that never answers was not tested |
 | Bolna | No calls go out | No backup. Reminders would go back to the human team | No |
 
 ## What we tried that did not work
@@ -85,9 +85,10 @@ All of these come from the [test log](tests/results.md).
 | Letting the model work out weekdays | "Wednesday" for a Thursday, in two tests | A fixed list of weekdays |
 | Read-back with no example | She asked "Shall I note this?" with no date or amount | An exact example sentence |
 | Fixing one path at a time | We stopped her promising a call-back in one place, and she did it in another | One hard rule for every path |
-| "Let me connect you to a person" | There was no transfer number, so the call went silent | She gives the customer support line and ends the call |
+| "Let me connect you to a person" | There was no transfer number, so the call went silent | She promises a human follow-up, ends the call, and Bolna marks it `escalate: true` |
 | "Always check the loan ID they say" | She heard one digit and checked that | She asks for the missing digits and joins them |
 | "Save after a clear yes" | She took "Okay, I will pay on 4 January" as the yes and saved it with no read-back | Only a yes to "Shall I note this?" counts |
+| Letting her say amounts in Hindi words | She said fifteen thousand for twelve thousand four hundred and fifty | She writes digits and the voice reads them |
 | A shorter reply delay, 400 ms for 900 ms | No clear gain on 9 replies | We put it back |
 | Trusting Bolna's log for reply time | It showed 0.84 seconds. Callers really waited 1.90 | We measure from the recordings |
 
@@ -95,7 +96,7 @@ All of these come from the [test log](tests/results.md).
 
 | File | What it is |
 |---|---|
-| `prompt.md` | The full agent prompt, under 600 words. Until a transfer number is set, `scripts/bolna.py` swaps the transfer lines for the customer support line |
+| `prompt.md` | The full agent prompt, under 600 words. |
 | `tools/*.json` | The three tool definitions, with a placeholder key |
 | `scripts/bolna.py` | Builds the agent config and pushes it to Bolna |
 | `scripts/report.py` | Reads calls from Bolna: words, tool calls, reply time, cost |
@@ -115,13 +116,13 @@ All of these come from the [test log](tests/results.md).
 
 ## Known limits
 
-- 21 of 25 tests pass. The other 4 need a transfer number or a Hindi speaker. See the [test log](tests/results.md).
-- Hindi is set up but has not been tested.
-- Live transfer to a person is not connected, because it needs a phone number. Asha gives the customer support line instead.
+- 21 of 25 tests pass. Tests 12 to 14 end in a promised human follow-up, not a live transfer. Hindi (15) has not passed yet. The [test log](tests/results.md) shows which edge cases were tested in a call and which are only a rule in the prompt.
+- Hindi: she can switch and gets the date and amount right, but in the last test she asked for the yes twice. That was changed, not re-tested.
+- Handoff is a promised follow-up, not a live transfer, because no phone number is connected in this demo. Asha says "A human agent will get back to you" and Bolna marks the call `escalate: true`, so a person can see who needs a reply. In this demo, nobody actually calls back. Live transfer is the first step of the pilot.
 - A caller who reads digits slowly can still be cut off. Asha then asks for the missing digits.
-- Earlier tests passed on earlier versions of the prompt. Only 7, 8, 12, 14 and 16 were run on the final one.
+- Earlier tests passed on earlier versions of the prompt. Two small changes after the last calls were not re-tested.
 - Calls from the public page end after 3 minutes, to protect the credit.
-- Callers hear a 1.9 second gap before most replies. The worst was 3.15 seconds.
+- Callers hear a 1.9 second gap before most replies. The worst was 4.45 seconds.
 - The browser call is a demo. A real rollout needs an Indian phone number, consent checks and the lender's own loan system.
 - Asha has no caller ID check on a web call, so identity rests on loan ID and date of birth.
 - After a saved promise she says goodbye and waits for the caller's "bye". If they say nothing for 10 seconds, she asks "Are you still there?"

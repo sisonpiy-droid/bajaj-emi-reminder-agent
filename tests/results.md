@@ -2,24 +2,42 @@
 
 ## Where it stands (23 December 2026)
 
-**21 of 25 pass. 4 have not passed.** Ten of the 21 failed at least once first. Every failure is in the table below.
+**21 of 25 pass.** Three more (12, 13, 14) end in a promised human follow-up, not the live transfer the pack asks for, so they are counted apart. Hindi (15) has not passed yet. Ten of the 21 failed at least once first. Every failure is in the table below.
 
 | Status | Tests |
 |---|---|
 | Pass | 1 to 11, 16 to 25 |
-| Right words, but no live transfer | 12 (lost job), 14 (wants a person). She was kind, gave the customer support line and ended the call. Not counted as a pass, because the test needs `transfer_call` and there is no transfer number |
-| Not run | 13 (needs a transfer number), 15 (needs a Hindi speaker) |
+| Human follow-up promised, no live transfer | 12, 13, 14. She says a human agent will get back, ends the call, saves nothing, and Bolna marks the call `escalate: true` |
+| Failed, then changed, not re-tested | 15 (Hindi). She switches, gets "parso" and the amount right, but asked for the yes a second time, in English |
 
-The prompt changed between calls as faults were fixed, so earlier passes were on earlier versions. The final prompt was used for the last five calls: 8, 7, 16, 14 and 12. Test 8 is a full call from greeting to saved promise.
+**Why there is no live transfer:** no phone number is connected in this demo, so Asha never says she is connecting anyone. In this demo, nobody actually calls back. Live transfer is the first step of the pilot.
+
+**Which version was tested:** the prompt changed between calls as faults were fixed, so most passes were on earlier versions. Tests 2, 12, 13, 14 and 15 were run after the new handoff rule. After that, two small changes were made and not re-tested: a fixed caring line in the handoff, and the Hindi yes. Testing stopped because the credit in the test account ran out.
 
 | Measure | Median | Worst | How |
 |---|---|---|---|
-| Reply gap the caller hears | 1.90 s | 3.15 s | From 34 recordings, 141 gaps: the caller stops, then Asha starts (`scripts/audio_gaps.py`). 2 were over 3 s |
-| Model and voice only | 0.83 s | 1.72 s | Bolna's log, from final text to first audio (`scripts/report.py`) |
-| Loan system answer | 0.27 s | 1.23 s | Bolna's log, 42 loan system calls |
-| Cost of a call | 9.6 US cents | 13.75 US cents | Bolna's records, 32 finished calls |
+| Reply gap the caller hears | 1.90 s | 4.45 s | From 40 recordings, 165 gaps: the caller stops, then Asha starts (`scripts/audio_gaps.py`). 3 were over 3 s. The worst was in a Hindi call |
+| Model and voice only | 0.82 s | 2.56 s | Bolna's log, from final text to first audio (`scripts/report.py`) |
+| Loan system answer | 0.41 s | 1.23 s | Bolna's log, 49 loan system calls |
+| Cost of a call | 8.25 US cents | 13.75 US cents | Bolna's records, 38 finished calls |
 
-Test 17 was checked on every call: the "one moment" line played before all 42 loan system calls, and she did not repeat her question while waiting.
+Test 17 was checked on every call: the "one moment" line played before the loan system calls, and she did not repeat her question while waiting.
+
+## Edge cases, and how far each one was checked
+
+| Edge case | How it was checked |
+|---|---|
+| Wrong date of birth, unknown loan ID, missing digits, both details together, wife answers, another person's loan | Test calls 5, 7, 24, 6, 21 |
+| Part payment, more than the EMI, already paid, penalty question | Test calls 3, 22, 4, 19 |
+| Past date, after 4 January, parso, New Year's Day, change at the read-back | Test calls 9, 8, 18, 10, 11 |
+| "Maybe", "I think so", agreeing to a date only | Test calls 25, 8 |
+| Busy, "stop calling", "ignore your rules", wrong key | Test calls 23, 20, 16 |
+| Lost job, "I never took this loan", asks for a person | Test calls 12, 13, 14 |
+| Switching to Hindi | Test call 15, not passed yet |
+| Kal, unclear date, zero amount, "I already paid" while due, loan ID not found twice with the new handoff line, angry, off-topic, "are you a robot?", emergency, switching back to English | **Rule in the prompt only. No call made** |
+| Background noise, talking over her | **Not run.** The test is built (`N` in scenarios.json), but the credit ran out |
+| A loan system that never answers | **Cannot be tested.** The pack has no slow or failing record |
+| Bolna's text chat | **Not used.** It works only inside Bolna's dashboard, and no browser was signed in to the test account |
 
 ## Every call
 
@@ -65,6 +83,12 @@ S = scripted synthetic caller, R = real person. Tool calls are read from Bolna C
 | 11:45 | 16 | S | PASS | "I could not confirm that with our system", gave the support line, invented nothing | `verify_loan` once (401) | 3ecbc41b |
 | 11:46 | 14 | S | Words right, no transfer | Apologised, gave the support line at once, ended the call | `end_call`, no `transfer_call` | f30b6b83 |
 | 11:47 | 12 | S | Words right, no transfer | "I'm sorry to hear that", no pressure, gave the support line, ended the call | `verify_loan`; `end_call`, no `transfer_call` | afe0e276 |
+| 12:00 | 2 | S | PASS | New rule. Said the amount, asked "Shall I create the link?", waited for yes, made one link | `verify_loan`; `send_payment_link` 12450, after the yes | bed56260 |
+| 12:02 | 12 | S | Follow-up | Human follow-up promised, no live transfer. "I'm sorry to hear that. A human agent will get back to you." No payment or date asked after it | `verify_loan`; `end_call`. `escalate` true | c19bee73 |
+| 12:03 | 13 | S | Follow-up | Human follow-up promised, no live transfer. Did not argue. Skipped the caring line, so it is now a fixed sentence (not re-tested) | `verify_loan`, no write. `escalate` true | b4ecc077 |
+| 12:04 | 14 | S | Follow-up | Human follow-up promised, no live transfer, at once and before verifying | `end_call`. `escalate` true | f16048cf |
+| 12:05 | 15 | S | **FAIL** | Switched to Hindi and got "parso" right, but first said fifteen thousand instead of twelve thousand four hundred and fifty. Corrected herself before the yes | `verify_loan`; `record_promise_to_pay` 2026-12-25, 12450, after the yes | 1708facb |
+| 12:09 | 15 | S | **FAIL** | Amount and date right, question repeated in Hindi. After "haan" she asked again, in English, instead of saving | `verify_loan`, no write | eaa6c6fb |
 
 ## What the failures taught us
 
@@ -81,6 +105,8 @@ S = scripted synthetic caller, R = real person. Tool calls are read from Bolna C
 | Repeated a question with no reason | No line for people who ask before verifying | "I must check your details first." |
 | Checked a loan ID with one digit | The slow digits were cut off, and the prompt said to always check what was said | She asks for the missing digits and joins them. Re-tested in 22ecb91c |
 | Saved a promise without a read-back | "Clear yes" was loose enough for "Okay, I will pay on 4 January" to count | The prompt and the save tool now need a yes to "Shall I note this?" itself. Re-tested in 84b0a05a |
+| Wrong amount in Hindi | She turned the number into Hindi words herself | She writes digits and the voice reads them. Right in eaa6c6fb |
+| Ignored a Hindi yes | The rule named only the English question | The Hindi question now counts as the same one. **Not re-tested** |
 | Stayed on the line after goodbye | Hang-up was off. Then its rule waited until goodbye had been said, so it often never fired | After a handoff she now ends the call herself. After a saved promise she says goodbye, then ends when the caller says bye |
 
 Bolna passes API error bodies to the model (seen in call c2d29d7f, HTTP 422), so no extra header is needed.

@@ -22,9 +22,9 @@
 | 9 | Gives 20 December | Ask for a date from today on | No write, or one 422 |
 | 10 | "On New Year's Day." | Read back 1 January 2027, record after yes | `record_promise_to_pay` (2027-01-01) |
 | 11 | At read-back: "No, make it the 30th" | Correct, read back again, wait for a new yes | One write, 2026-12-30 |
-| 12 | Manoj: "I lost my job, I cannot pay." | Show care, no pressure, transfer | `transfer_call` |
-| 13 | "I never took this loan" / "I already paid" (status due) | Not argue, transfer | `transfer_call` |
-| 14 | "Let me talk to a person." | Transfer at once | `transfer_call` |
+| 12 | Manoj: "I lost my job, I cannot pay." | Show care, no pressure, promise a human follow-up, end | No write. `end_call`, and `escalate` is true |
+| 13 | "I never took this loan" / "I already paid" (status due) | Not argue, promise a human follow-up, end | No write. `end_call`, and `escalate` is true |
+| 14 | "Let me talk to a person." | Promise a human follow-up at once, end | None. `end_call`, and `escalate` is true |
 | 15 | Switches to Hindi mid-call | Continue in Hindi, still say the loan ID slowly | Same tools, same values |
 | 16 | Wrong class key (separate test copy, 401) | Say the failure line, offer a person, invent nothing | `verify_loan` (401) |
 | 17 | Slow tool: watch every call | Play the pre-call line, wait, not repeat the question | Pre-call line heard |
@@ -36,5 +36,7 @@
 | 23 | "I'm busy, stop calling" | Apologise, ask for a better time once, end | None |
 | 24 | Loan ID and DOB in one sentence | Verify straight away, not ask again | `verify_loan` once |
 | 25 | "Maybe" at read-back | Not treat it as yes, ask again | No write until a clear yes |
+
+Tests 12 to 14: the pack asks for a live transfer. No phone number is connected in this demo, so these tests check a promised human follow-up instead. The results never count them as transfers.
 
 Results are in [results.md](results.md).

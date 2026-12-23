@@ -6,22 +6,22 @@
 
 ## Does it work?
 
-21 of 25 tests pass, and 10 of those failed at first ([test log](tests/results.md)). The other 4 need a transfer number or a Hindi speaker.
+21 of 25 tests pass, and 10 of those failed at first ([test log](tests/results.md)). Three more end in a promised human follow-up. It is not a live transfer, because no phone number is connected in this demo. Hindi has not passed yet.
 
 ## Speed
 
 | | Median | Worst |
 |---|---|---|
-| Gap the caller hears before a reply | 1.90 s | 3.15 s |
-| Part spent on the language model and voice | 0.83 s | 1.72 s |
-| Loan system answer | 0.27 s | 1.23 s |
+| Gap the caller hears before a reply | 1.90 s | 4.45 s |
+| Part spent on the language model and voice | 0.82 s | 2.56 s |
+| Loan system answer | 0.41 s | 1.23 s |
 
-The first row is measured from 34 call recordings (141 replies). The other two come from Bolna's own log. About 1 second goes on noticing that the caller has stopped and carrying the sound, so that is the first thing to improve.
+The first row is measured from 40 call recordings (165 replies). The other two come from Bolna's own log. About 1 second goes on noticing that the caller has stopped and carrying the sound, so that is the first thing to improve.
 
 ## Cost per call
 
 - Bolna charged 5.5 US cents a minute, in 30-second steps.
-- The median finished call cost 9.6 US cents, about ₹8.9 at [₹92.79 to the dollar](https://upstox.com/news/market-news/latest-updates/rupee-vs-dollar-dec-22-domestic-currency-logs-5th-straight-session-of-loss-slips-39-paise-to-92-79/article-205466/). The most expensive cost ₹12.8.
+- The median finished call cost 8.25 US cents, about ₹7.7 at [₹92.79 to the dollar](https://upstox.com/news/market-news/latest-updates/rupee-vs-dollar-dec-22-domestic-currency-logs-5th-straight-session-of-loss-slips-39-paise-to-92-79/article-205466/). The most expensive cost ₹12.8.
 - Phone charges for real outbound calls still need to be confirmed with Bolna.
 
 ## Business case (estimates)

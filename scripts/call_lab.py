@@ -35,6 +35,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send((bolna.ROOT / "web/lab.html").read_bytes(), "text/html; charset=utf-8")
         elif u.path == "/scenarios.json":
             self.send((bolna.ROOT / "tests/scenarios.json").read_bytes(), "application/json")
+        elif u.path == "/accounts.json":
+            self.send((bolna.ROOT / "page_accounts.json").read_bytes(), "application/json")
         elif u.path == "/tts":
             self.send(speech(urllib.parse.parse_qs(u.query)["text"][0][:500]), "audio/wav")
         else:

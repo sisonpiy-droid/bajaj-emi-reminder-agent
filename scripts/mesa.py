@@ -4,6 +4,7 @@ Needs MESA_BOLNA_API_KEY in .env.txt. Makes no calls.
 python scripts/mesa.py copy          create or update the Mesa agent, then compare it with the tested one
 python scripts/mesa.py compare       list every difference between the two stored agents
 python scripts/mesa.py key           create the call key for the grader's page (3 minutes a call, 30 calls a day)
+python scripts/call_lab.py, then http://localhost:8765/?mesa    scripted call through the Mesa call key
 python scripts/mesa.py page mesa     point the call page at Mesa ("page gmail" switches back)
 """
 import json
@@ -26,9 +27,17 @@ def flat(o, path=""):
     return {path: o}
 
 
+def stored(agent_id, account):
+    """The agent as Bolna stores it. Call outcomes are listed there by ID, so swap in what they ask."""
+    a = bolna.call("GET", "/v2/agent/" + agent_id, account=account)
+    outcomes = [bolna.call("GET", "/dispositions/" + d, account=account) for d in a.get("dispositions") or []]
+    a["dispositions"] = {o["name"]: {k: o.get(k) for k in ("question", "model", "is_subjective", "subjective_type")} for o in outcomes}
+    return a
+
+
 def compare():
-    a = flat(bolna.call("GET", "/v2/agent/" + bolna.agent_file(False).read_text().strip()))
-    b = flat(bolna.call("GET", "/v2/agent/" + ID_FILE.read_text().strip(), account=MESA))
+    a = flat(stored(bolna.agent_file(False).read_text().strip(), GMAIL))
+    b = flat(stored(ID_FILE.read_text().strip(), MESA))
     diff = [k for k in sorted(set(a) | set(b)) if a.get(k, "absent") != b.get(k, "absent")]
     hide = [k for k in (bolna.env(MESA), bolna.env(GMAIL), bolna.class_key()) if k]
     def show(v):

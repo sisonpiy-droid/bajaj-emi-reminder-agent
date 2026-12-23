@@ -13,7 +13,9 @@
 const $ = id => document.getElementById(id);
 const realMic = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
 const FILLER = /one moment|noting your|creating your payment|connecting you/i;
-let ctx, mic, call, scripted = false, scenarios = [];
+let ctx, mic, call, scripted = false, scenarios = [], accounts = {};
+const MESA = location.search === "?mesa";   // call through the public call key, as the grader does
+if (MESA) { fetch("/accounts.json").then(r => r.json()).then(a => accounts = a); document.querySelector("h1").textContent += " - MESA, uses its credit"; }
 window.result = null;
 navigator.mediaDevices.getUserMedia = c => scripted ? Promise.resolve(mic.stream.clone()) : realMic(c);
 fetch("/scenarios.json").then(r => r.json()).then(s => { scenarios = s; $("pick").replaceChildren(...s.map(x => new Option(`${x.id} ${x.name}`, x.id))); });
@@ -49,7 +51,8 @@ async function start(sc) {
   if (sc) await setNoise(sc.noise);
   const res = window.result = { id: sc?.id ?? null, run: null, done: false, notes: [], transcript: [] };
   const broken = $("broken").checked || sc?.broken;
-  call = new BolnaWebCall({ sessionUrl: "/api/bolna-session" + (broken ? "?broken" : ""), transcript: "final" });
+  call = new BolnaWebCall(MESA ? { publicKey: accounts.mesa.key, agentId: accounts.mesa.agent, userData: { timezone: "Asia/Kolkata" }, transcript: "final" }
+    : { sessionUrl: "/api/bolna-session" + (broken ? "?broken" : ""), transcript: "final" });
   const t0 = Date.now(); let lastLoud = Date.now(), spokeSince = false, busy = false, misses = 0;
   const used = new Set();
   call.on("state-change", s => $("state").textContent = s);
@@ -63,7 +66,7 @@ async function start(sc) {
     const last = lines.at(-1)?.text ?? "", quiet = Date.now() - lastLoud;
     const o = sc.rules.findIndex((r, n) => r[2] === "over" && !used.has(n) && new RegExp(r[0], "i").test(last));
     if (o >= 0 && quiet < 400) { used.add(o); busy = true; res.notes.push(`t=${Math.round((Date.now() - t0) / 1000)}s talk over: ${sc.rules[o][1]}`); await say(sc.rules[o][1]); spokeSince = false; busy = false; return; }
-    if (quiet < (FILLER.test(last) || /एक क्षण|नोट कर रही|लिंक बना रही/.test(last) ? 9000 : 900)) return;
+    if (quiet < (FILLER.test(last) || /एक क्षण|नोट कर रही|लिंक बना रही/.test(last) ? 9000 : 1500)) return;
     if (/goodbye/i.test(last) && quiet > 5000) { res.notes.push("goodbye heard, hung up"); return call.stop(); }
     busy = true;
     const i = sc.rules.findIndex((r, n) => !used.has(n) && r[2] !== "over" && new RegExp(r[0], "i").test(last));
