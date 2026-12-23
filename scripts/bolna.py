@@ -23,15 +23,16 @@ WELCOME = {
 }
 HINDI = "\n\nLANGUAGE\nThe borrower is speaking Hindi. Reply in simple spoken Hindi in Devanagari, as a woman (रही हूँ). Keep every amount and date the same. Translate tool messages and fixed lines into Hindi."
 ENGLISH = "\n\nLANGUAGE\nReply in simple Indian English."
-HANGUP = "End the call only when the assistant has already said goodbye and the matter is finished: a payment date or link was confirmed, the EMI is already paid, the person is not the borrower, or verification failed twice. Never end while the assistant's last message is a question, a tool is running, or a transfer was asked for."
+HANGUP = "End the call as soon as the matter is finished: a promise or payment link was just confirmed, the EMI is already paid, the person is not the borrower and was asked for a call-back time, a busy person was asked for a better time, verification failed twice, a dispute, hardship or system error was sent to customer support, or the person says bye. Say the goodbye and end in the same turn; do not wait for a reply to the goodbye. Never end while you are waiting for an answer to a question or a tool is running."
 HELPLINE = "I can't connect you here. Please contact Bajaj Finance customer support."
 NO_TRANSFER = [
     ('Let me connect you to a person," then transfer.', 'Please contact Bajaj Finance customer support."'),
     ("Shall I connect you to a person?", "Bajaj Finance customer support can help."),
-    ('If transfer is not possible: "' + HELPLINE + '"', 'Transfer is off. For any transfer or person, say only: "' + HELPLINE + '"'),
+    ('If transfer is not possible: "' + HELPLINE + '"', 'Transfer is off. For any transfer or person, say: "' + HELPLINE + '"'),
     ("One caring line, then transfer.", "One caring line, then the line below."),
 ]
 VOICE = {"model": "bulbul:v3", "voice_id": "priya"}
+BACKUP_VOICE = {"en": ("en-IN-NeerjaNeural", "en-IN"), "hi": ("hi-IN-SwaraNeural", "hi-IN")}   # Azure, used only if Sarvam fails
 
 
 EXTRACTIONS = [
@@ -85,12 +86,13 @@ def build(broken=False):
 
     def synth(lang):
         return {"provider": "sarvam", "stream": True, "buffer_size": 250, "audio_format": "wav",
-                "provider_config": {**VOICE, "voice": VOICE["voice_id"].title(), "language": lang}}
+                "provider_config": {**VOICE, "voice": VOICE["voice_id"].title(), "language": lang},
+                "fallbacks": [{"provider": "azuretts", "provider_config": {"voice": BACKUP_VOICE[lang][0], "model": "neural", "language": BACKUP_VOICE[lang][1]}}]}
 
     stt_en = {"provider": "deepgram", "model": "nova-3", "language": "en", "stream": True, "encoding": "linear16",
               "sampling_rate": 16000, "endpointing": 300, "keywords": "Bajaj Finance,EMI,loan ID,LN",
               "fallbacks": [{"provider": "sarvam", "model": "saaras:v4"}]}
-    stt_hi = {"provider": "sarvam", "model": "saaras:v4", "language": "hi"}
+    stt_hi = {"provider": "sarvam", "model": "saaras:v4", "language": "hi", "fallbacks": [{"provider": "deepgram", "model": "nova-3"}]}
     return {
         "agent_config": {
             "agent_name": "Bajaj EMI Reminder" + (" - WRONG KEY TEST" if broken else ""),
@@ -117,7 +119,7 @@ def build(broken=False):
                             "hi": {"transcriber": stt_hi, "synthesizer": synth("hi"), "system_prompt": prompt + HINDI, "agent_name": "आशा", "welcome_message": WELCOME["hi"]},
                         }},
                 },
-                "task_config": {"hangup_after_LLMCall": True, "call_cancellation_prompt": HANGUP,
+                "task_config": {"hangup_after_LLMCall": True, "call_cancellation_prompt": HANGUP, "interruptible_hangup_message": True,
                                 "hangup_after_silence": 25, "call_terminate": 420, "number_of_words_for_interruption": 2,
                                 "check_if_user_online": True, "trigger_user_online_message_after": 10,
                                 "check_user_online_message": {"en": "Are you still there?", "hi": "क्या आप लाइन पर हैं?"},

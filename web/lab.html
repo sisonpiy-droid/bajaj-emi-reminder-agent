@@ -54,7 +54,7 @@ async function start(sc) {
     const lines = call.getTranscript().filter(l => l.role === "assistant");
     const last = lines.at(-1)?.text ?? "", quiet = Date.now() - lastLoud;
     if (quiet < (FILLER.test(last) ? 9000 : 1500)) return;
-    if (/goodbye/i.test(last) && quiet > 2500) { res.notes.push("goodbye heard, hung up"); return call.stop(); }
+    if (/goodbye/i.test(last) && quiet > 6000) { res.notes.push("goodbye heard, hung up"); return call.stop(); }
     busy = true;
     const i = sc.rules.findIndex((r, n) => !used.has(n) && new RegExp(r[0], "i").test(last));
     if (i >= 0) { used.add(i); misses = 0; res.notes.push(`t=${Math.round((Date.now() - t0) / 1000)}s say: ${sc.rules[i][1]}`); await say(sc.rules[i][1]); }
