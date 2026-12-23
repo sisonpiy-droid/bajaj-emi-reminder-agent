@@ -23,6 +23,7 @@ WELCOME = {
 }
 HINDI = "\n\nLANGUAGE\nThe borrower is speaking Hindi. Reply in simple spoken Hindi in Devanagari, as a woman (रही हूँ). Keep every amount and date the same. Translate tool messages and fixed lines into Hindi."
 ENGLISH = "\n\nLANGUAGE\nReply in simple Indian English."
+HANGUP = "End the call only when the assistant has already said goodbye and the matter is finished: a payment date or link was confirmed, the EMI is already paid, the person is not the borrower, or verification failed twice. Never end while the assistant's last message is a question, a tool is running, or a transfer was asked for."
 VOICE = {"model": "bulbul:v3", "voice_id": "priya"}
 
 
@@ -104,7 +105,8 @@ def build(broken=False):
                             "hi": {"transcriber": stt_hi, "synthesizer": synth("hi"), "system_prompt": prompt + HINDI, "agent_name": "आशा", "welcome_message": WELCOME["hi"]},
                         }},
                 },
-                "task_config": {"hangup_after_silence": 25, "call_terminate": 420, "number_of_words_for_interruption": 2,
+                "task_config": {"hangup_after_LLMCall": True, "call_cancellation_prompt": HANGUP,
+                                "hangup_after_silence": 25, "call_terminate": 420, "number_of_words_for_interruption": 2,
                                 "check_if_user_online": True, "trigger_user_online_message_after": 10,
                                 "check_user_online_message": {"en": "Are you still there?", "hi": "क्या आप लाइन पर हैं?"},
                                 "noise_cancellation_level": 80},
