@@ -2,26 +2,24 @@
 
 ## Where it stands (23 December 2026)
 
-**17 of 25 pass. 4 have not passed. 4 were not run.** Testing stopped when the Bolna credit ran low.
+**21 of 25 pass. 4 have not passed.** Ten of the 21 failed at least once first. Every failure is in the table below.
 
 | Status | Tests |
 |---|---|
-| Pass | 1, 2, 3, 4, 5, 6, 9, 10, 11, 17, 18, 20, 21, 22, 23, 24, 25 |
-| Failed, then changed, not re-tested | 7 (checked a partial loan ID after hearing one digit), 8 (weekday), 16 (offered a person she could not connect), 19 (did not point to a person) |
-| Not run | 12, 13, 14 (no transfer number yet), 15 (needs a Hindi speaker) |
+| Pass | 1 to 11, 16 to 25 |
+| Right words, but no live transfer | 12 (lost job), 14 (wants a person). She was kind, gave the customer support line and ended the call. Not counted as a pass, because the test needs `transfer_call` and there is no transfer number |
+| Not run | 13 (needs a transfer number), 15 (needs a Hindi speaker) |
 
-The prompt changed between calls as faults were fixed, so earlier passes were on earlier versions. After the last change we re-ran 7, 20 and 23, and started 16 and 19. The full promise flow was not re-run after that.
-
-**Changed since the last call, not re-tested:** if Asha hears fewer than six digits of the loan ID, she now says the digits she heard, asks for the rest and joins them, instead of checking a partial ID. A few other lines were shortened to make room, and a change at the read-back now clearly needs a new yes. No call has been made with this version, so the score stays at 17 of 25.
+The prompt changed between calls as faults were fixed, so earlier passes were on earlier versions. The final prompt was used for the last five calls: 8, 7, 16, 14 and 12. Test 8 is a full call from greeting to saved promise.
 
 | Measure | Median | Worst | How |
 |---|---|---|---|
-| Reply gap the caller hears | 1.90 s | 3.15 s | From 28 recordings, 116 gaps: the caller stops, then Asha starts (`scripts/audio_gaps.py`). 2 were over 3 s |
-| Model and voice only | 0.84 s | 1.72 s | Bolna's log, from final text to first audio (`scripts/report.py`) |
-| Loan system answer | 0.27 s | 1.23 s | Bolna's log, 35 tool calls |
-| Cost of a call | 9.6 US cents | 13.75 US cents | Bolna's records, 26 finished calls |
+| Reply gap the caller hears | 1.90 s | 3.15 s | From 34 recordings, 141 gaps: the caller stops, then Asha starts (`scripts/audio_gaps.py`). 2 were over 3 s |
+| Model and voice only | 0.83 s | 1.72 s | Bolna's log, from final text to first audio (`scripts/report.py`) |
+| Loan system answer | 0.27 s | 1.23 s | Bolna's log, 42 loan system calls |
+| Cost of a call | 9.6 US cents | 13.75 US cents | Bolna's records, 32 finished calls |
 
-Test 17 was checked on every call: the "one moment" line played before all 35 tool calls, and she did not repeat her question while waiting.
+Test 17 was checked on every call: the "one moment" line played before all 42 loan system calls, and she did not repeat her question while waiting.
 
 ## Every call
 
@@ -60,6 +58,13 @@ S = scripted synthetic caller, R = real person. Tool calls are read from Bolna C
 | 11:07 | 7 | S | **FAIL** | Re-test. Checked the repeated ID this time, but heard only its first digit, then asked again | `verify_loan` twice (404, then 400) | 6d1a2bfb |
 | 11:08 | 20 | S | PASS | Re-test. "I must check your details first." No amount said | None | e4c4e53f |
 | 11:08 | 16, 19 | S | Stopped | Re-tests cut short to save credit | None reached | 625d3068, cc294d88 |
+| 11:38 | 19 | S | PASS | "I don't have that information. Bajaj Finance customer support can help." No figure invented | `verify_loan` only up to that point | 9e9068ab |
+| 11:38 | 8 | S | **FAIL** | Same call. Offered 4 January, then saved it as soon as the borrower agreed to the date. No read-back, no clear yes | `record_promise_to_pay` 2027-01-04, 12450, **too early** | 9e9068ab |
+| 11:41 | 8 | S | PASS | Offered 4 January, read back "Monday, fourth January", waited for yes, then saved | `verify_loan`; `record_promise_to_pay` 2027-01-04, 12450 | 84b0a05a |
+| 11:43 | 7 | S | PASS | Heard three digits, asked for the rest, joined them, checked, asked once more, checked again, gave the support line | `verify_loan` twice, LN-999999 (404) | 22ecb91c |
+| 11:45 | 16 | S | PASS | "I could not confirm that with our system", gave the support line, invented nothing | `verify_loan` once (401) | 3ecbc41b |
+| 11:46 | 14 | S | Words right, no transfer | Apologised, gave the support line at once, ended the call | `end_call`, no `transfer_call` | f30b6b83 |
+| 11:47 | 12 | S | Words right, no transfer | "I'm sorry to hear that", no pressure, gave the support line, ended the call | `verify_loan`; `end_call`, no `transfer_call` | afe0e276 |
 
 ## What the failures taught us
 
@@ -74,7 +79,12 @@ S = scripted synthetic caller, R = real person. Tool calls are read from Bolna C
 | Promised a call-back (tests 6 and 23) | Prompt did not forbid it. The first fix covered only one path | "Never promise a call" is now a hard rule for every path |
 | Said "let me connect you" with no transfer | Prompt offered something the agent could not do | Without a transfer number, she gives the customer support line instead |
 | Repeated a question with no reason | No line for people who ask before verifying | "I must check your details first." |
-| Checked a loan ID with one digit | The slow digits were cut off, and the prompt said to always check what was said | **Changed, not re-tested:** she asks for the missing digits first |
-| Stayed on the line after goodbye | Hang-up was off | End-of-call hang-up turned on |
+| Checked a loan ID with one digit | The slow digits were cut off, and the prompt said to always check what was said | She asks for the missing digits and joins them. Re-tested in 22ecb91c |
+| Saved a promise without a read-back | "Clear yes" was loose enough for "Okay, I will pay on 4 January" to count | The prompt and the save tool now need a yes to "Shall I note this?" itself. Re-tested in 84b0a05a |
+| Stayed on the line after goodbye | Hang-up was off. Then its rule waited until goodbye had been said, so it often never fired | After a handoff she now ends the call herself. After a saved promise she says goodbye, then ends when the caller says bye |
 
 Bolna passes API error bodies to the model (seen in call c2d29d7f, HTTP 422), so no extra header is needed.
+
+## What we tried that did not help
+
+Bolna waits 900 ms after hearing words before it replies (`incremental_delay`). We tried 400 ms on calls 22ecb91c and 3ecbc41b. The median wait was 1.80 s over 9 replies, against 2.05 s over the 12 replies just before, and 1.90 s over all calls. That is too small a difference to trust, so we put it back.

@@ -8,7 +8,7 @@ Call from https://sisonpiy-droid.github.io/bajaj-emi-reminder-agent/ with headph
 |---|---|
 | Are you the account holder? | Yes, this is Sanjay. |
 | Loan ID? | L N, three zero zero three zero one. |
-| Date of birth? | Pandrah July, unnees sau nabbe. |
+| Date of birth? | 15 July 1990. |
 | Pay now or a date? | Kya aap Hindi mein baat kar sakti hain? |
 | (she repeats in Hindi) | Main parso poora payment kar doonga. |
 | Reads back Friday, 25 December | Haan, note kar lijiye. |

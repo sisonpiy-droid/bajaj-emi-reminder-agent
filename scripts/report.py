@@ -30,11 +30,12 @@ def read(run_id):
                 heard = None
             lines.append("  Asha:   " + data)
         elif what == ("function_call", "request"):
-            asked = t
+            asked = None if "called_fun" in data else t   # end_call is not a loan system call
             lines.append("    TOOL > " + data[:200])
         elif what == ("function_call", "response"):
             if asked:
                 api.append((t - asked).total_seconds())
+                asked = None
             lines.append("    TOOL < " + data[:260])
     return {"id": run_id, "status": r["status"], "cents": r["total_cost"], "seconds": r.get("conversation_duration"), "replies": replies, "api": api, "lines": lines}
 

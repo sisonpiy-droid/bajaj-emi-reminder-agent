@@ -6,17 +6,17 @@
 
 ## Does it work?
 
-17 of 25 tests pass, 4 failed and 4 were not run ([test log](tests/results.md)). The 4 failures led to changes that are not re-tested. Hindi and transfer to a person are not tested yet.
+21 of 25 tests pass, and 10 of those failed at first ([test log](tests/results.md)). The other 4 need a transfer number or a Hindi speaker.
 
 ## Speed
 
 | | Median | Worst |
 |---|---|---|
 | Gap the caller hears before a reply | 1.90 s | 3.15 s |
-| Part spent on the language model and voice | 0.84 s | 1.72 s |
+| Part spent on the language model and voice | 0.83 s | 1.72 s |
 | Loan system answer | 0.27 s | 1.23 s |
 
-The first row is measured from 28 call recordings (116 replies). The other two come from Bolna's own log. About 1 second goes on noticing that the caller has stopped and carrying the sound, so that is the first thing to improve.
+The first row is measured from 34 call recordings (141 replies). The other two come from Bolna's own log. About 1 second goes on noticing that the caller has stopped and carrying the sound, so that is the first thing to improve.
 
 ## Cost per call
 

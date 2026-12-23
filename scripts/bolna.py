@@ -120,6 +120,7 @@ def build(broken=False):
                         }},
                 },
                 "task_config": {"hangup_after_LLMCall": True, "call_cancellation_prompt": HANGUP, "interruptible_hangup_message": True,
+                                "incremental_delay": 900,   # what Bolna stores by default; 400 was tried and was not clearly faster
                                 "hangup_after_silence": 25, "call_terminate": 420, "number_of_words_for_interruption": 2,
                                 "check_if_user_online": True, "trigger_user_online_message_after": 10,
                                 "check_user_online_message": {"en": "Are you still there?", "hi": "क्या आप लाइन पर हैं?"},
@@ -130,9 +131,9 @@ def build(broken=False):
     }
 
 
-def call(method, path, body=None):
-    key = env("BOLNA_API_KEY")
-    assert key, "BOLNA_API_KEY is empty in .env.txt"
+def call(method, path, body=None, account="BOLNA_API_KEY"):
+    key = env(account)
+    assert key, f"{account} is not in .env.txt"
     req = urllib.request.Request(API + path, method=method, data=None if body is None else json.dumps(body).encode(),
                                  headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": "bolna-setup"})
     try:
@@ -145,10 +146,10 @@ def call(method, path, body=None):
         sys.exit(f"{method} {path} -> HTTP {e.code}: {out[:1500]}")
 
 
-def add_extractions(agent_id):
+def add_extractions(agent_id, account="BOLNA_API_KEY"):
     print(call("POST", "/dispositions/bulk", {"agent_id": agent_id, "dispositions": [
         {"name": n, "question": q, "category": "EMI call", "model": "gpt-5.4-mini", "is_subjective": True, "subjective_type": kind}
-        for n, kind, q in EXTRACTIONS]}))
+        for n, kind, q in EXTRACTIONS]}, account))
 
 
 def show_run(run_id):

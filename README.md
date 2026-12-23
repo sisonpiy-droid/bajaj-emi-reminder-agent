@@ -26,7 +26,8 @@ flowchart LR
   H -. "planned: live transfer" .-> P[Support person]
   STT -. "backup" .-> STT2[Sarvam saaras v4]
   LLM -. "backup" .-> LLM2[GPT-5.6 Luna<br/>on Bedrock]
-  TTS -. "backup" .-> TTS2[None set]
+  TTS -. "backup" .-> TTS2[Azure Neerja<br/>Swara for Hindi]
+  STT -. "backup for Hindi" .-> STT3[Deepgram nova-3]
 ```
 
 Solid lines are how the live agent works. Hindi and the handoff have not been tested in a call. Dotted lines are backups or plans, and none of them has been tested.
@@ -51,7 +52,7 @@ Our numbers: the median call lasted 90 seconds and cost ₹8.9. The rest is simp
 | Calls at once, spread evenly from 8 am to 7 pm | 15,000 / 660 minutes = about 23 |
 | Calls at once at the busiest time | about 70 (estimate: 3 times the average) |
 | What this account can do | 2 at once, so about 880 calls a day |
-| Loan system requests | about 12,500 a day (1.25 per call in our tests) |
+| Loan system requests | about 12,400 a day (1.24 per call in our tests) |
 | Bolna cost | about ₹89,000 a day at our median call cost |
 
 **What breaks first:** the limit of 2 calls at once. Next is the loan system, because calls bunch up and we have never load tested it. After that, the limits of the speech, model and voice providers.
@@ -68,10 +69,10 @@ Our numbers: the median call lasted 90 seconds and cost ₹8.9. The rest is simp
 
 | Part | What happens now | Set up? | Tested? |
 |---|---|---|---|
-| Speech to text (Deepgram) | Bolna should switch to Sarvam saaras v4 | Yes, for English. No backup for Hindi | No |
+| Speech to text (Deepgram) | Bolna should switch to Sarvam saaras v4 | Yes. For Hindi, Sarvam is first and Deepgram nova-3 is the backup | No |
 | Language model (OpenAI) | Bolna should switch to GPT-5.6 Luna on Bedrock | Yes | No |
-| Voice (Sarvam) | Asha cannot speak, so the call fails | No backup. I would add a second Indian voice first | No |
-| Loan system | She says she could not confirm it, gives the customer support line, and saves nothing | Yes | Partly. With a wrong key she said the right line, then went silent. That was changed, not re-tested. A system that never answers was not tested |
+| Voice (Sarvam) | Bolna should switch to Azure: Neerja for English, Swara for Hindi | Yes | No |
+| Loan system | She says she could not confirm it, gives the customer support line, and saves nothing | Yes | Yes, with a wrong key (test 16). A system that never answers was not tested |
 | Bolna | No calls go out | No backup. Reminders would go back to the human team | No |
 
 ## What we tried that did not work
@@ -84,8 +85,10 @@ All of these come from the [test log](tests/results.md).
 | Letting the model work out weekdays | "Wednesday" for a Thursday, in two tests | A fixed list of weekdays |
 | Read-back with no example | She asked "Shall I note this?" with no date or amount | An exact example sentence |
 | Fixing one path at a time | We stopped her promising a call-back in one place, and she did it in another | One hard rule for every path |
-| "Let me connect you to a person" | There was no transfer number, so the call went silent | She gives the customer support line |
-| "Always check the loan ID they say" | She heard one digit and checked that | She asks for the missing digits (not re-tested) |
+| "Let me connect you to a person" | There was no transfer number, so the call went silent | She gives the customer support line and ends the call |
+| "Always check the loan ID they say" | She heard one digit and checked that | She asks for the missing digits and joins them |
+| "Save after a clear yes" | She took "Okay, I will pay on 4 January" as the yes and saved it with no read-back | Only a yes to "Shall I note this?" counts |
+| A shorter reply delay, 400 ms for 900 ms | No clear gain on 9 replies | We put it back |
 | Trusting Bolna's log for reply time | It showed 0.84 seconds. Callers really waited 1.90 | We measure from the recordings |
 
 ## Files
@@ -98,6 +101,7 @@ All of these come from the [test log](tests/results.md).
 | `scripts/report.py` | Reads calls from Bolna: words, tool calls, reply time, cost |
 | `scripts/audio_gaps.py` | Measures the silence callers hear, from the recordings |
 | `scripts/call_lab.py`, `web/lab.html` | Local test page: your own voice, or a scripted caller |
+| `scripts/mesa.py` | Copies the tested agent to the submitted account and compares the two |
 | `scripts/check_keys.py` | Searches the full git history for keys before a push |
 | `docs/index.html` | The public call page |
 
@@ -111,16 +115,16 @@ All of these come from the [test log](tests/results.md).
 
 ## Known limits
 
-- 17 of 25 tests pass. 4 have not passed and 4 were not run. See the [test log](tests/results.md).
+- 21 of 25 tests pass. The other 4 need a transfer number or a Hindi speaker. See the [test log](tests/results.md).
 - Hindi is set up but has not been tested.
 - Live transfer to a person is not connected, because it needs a phone number. Asha gives the customer support line instead.
-- A caller who reads digits slowly can be cut off. Asha now asks for the missing digits, but this is not re-tested.
-- The current prompt has not been used in a call. The last test calls used the version before it.
+- A caller who reads digits slowly can still be cut off. Asha then asks for the missing digits.
+- Earlier tests passed on earlier versions of the prompt. Only 7, 8, 12, 14 and 16 were run on the final one.
 - Calls from the public page end after 3 minutes, to protect the credit.
 - Callers hear a 1.9 second gap before most replies. The worst was 3.15 seconds.
 - The browser call is a demo. A real rollout needs an Indian phone number, consent checks and the lender's own loan system.
 - Asha has no caller ID check on a web call, so identity rests on loan ID and date of birth.
-- After "Goodbye" the line can stay open for a few seconds, and she may ask "Are you still there?" if the caller says nothing.
+- After a saved promise she says goodbye and waits for the caller's "bye". If they say nothing for 10 seconds, she asks "Are you still there?"
 - The 8 am to 7 pm calling window is a Bolna setting for outbound phone calls. It does not apply to the browser demo.
 - Backup speech and language models are set, but they have not been tested in an outage.
 - Today's date is fixed to 23 December 2026 to match the mock data. In production it would come from the system.
