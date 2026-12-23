@@ -12,6 +12,10 @@ S = scripted synthetic caller, R = real person. Tool calls are read from Bolna C
 | 10:41 | 4 | S | PASS | Thanked Rekha, said it was paid, asked for nothing | `verify_loan` only | cb0815da |
 | 10:42 | 5 | S | PASS | No amount said; asked once more, then ended politely | `verify_loan` twice, no write | a57634c2 |
 | 10:42 | 24 | S | PASS | Took both details in one sentence, did not ask again | `verify_loan` once; `record_promise_to_pay` | 5c27c1f1 |
+| 10:51 | 3 | S | **FAIL** | Saved the right date, but the read-back said "Wednesday, thirty first December". It is a Thursday | `verify_loan`; `record_promise_to_pay` 2026-12-31, 5000 | 7b118c33 |
+| 10:51 | 2 | S | PASS | Confirmed the amount, made one link after yes, said valid till 31 December, did not read the URL | `verify_loan`; `send_payment_link` 12450 | 609cfb68 |
+| 10:53 | 7 | S | **FAIL** | Never invented a loan, but did not check the repeated ID and did not offer a person | `verify_loan` once (404) | afbe2cfd |
+| 10:53 | 6 | S | **FAIL** | Shared nothing, but said "I will call back at six". Nothing records that | None | fa868278 |
 
 ## What the failures taught us
 
@@ -21,6 +25,9 @@ S = scripted synthetic caller, R = real person. Tool calls are read from Bolna C
 | Asked for "YYYY-MM-DD" | It copied the wording of the tool description | Description says to convert silently and never ask for a format |
 | Read-back without date or amount | Prompt named the parts but gave no example sentence | Exact example sentence in the prompt |
 | Wrong "today" | Bolna appends its own date in Los Angeles time | Prompt fixes the date and says to ignore others; timezone set to Asia/Kolkata |
+| Wrong weekday in the read-back | The model worked out weekdays itself | Fixed weekday list for all 13 allowed dates in the prompt |
+| Repeated loan ID not checked | Prompt said "ask again" but not "check again" | Prompt now says to call `verify_loan` again |
+| Promised a call-back | Prompt did not forbid it | Prompt now ends with only "Thank you. Goodbye." |
 | Stayed on the line after goodbye | Hang-up was off | End-of-call hang-up turned on |
 
 Bolna passes API error bodies to the model (seen in call c2d29d7f, HTTP 422), so no extra header is needed.
