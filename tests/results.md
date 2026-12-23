@@ -7,11 +7,12 @@
 | Status | Tests |
 |---|---|
 | Pass | 1, 2, 3, 4, 5, 6, 9, 10, 11, 17, 18, 20, 21, 22, 23, 24, 25 |
-| Fail | 7: slow digits in the repeated loan ID were cut off after the first one |
-| Failed, then fixed, but not re-tested | 8 (weekday), 16 (offered a person she could not connect), 19 (did not point to a person) |
+| Failed, then changed, not re-tested | 7 (checked a partial loan ID after hearing one digit), 8 (weekday), 16 (offered a person she could not connect), 19 (did not point to a person) |
 | Not run | 12, 13, 14 (no transfer number yet), 15 (needs a Hindi speaker) |
 
-The prompt changed between calls as faults were fixed, so earlier passes were on earlier versions. After the last change we re-ran 7, 20 and 23, and started 16 and 19. The full promise flow was not re-run on the final version.
+The prompt changed between calls as faults were fixed, so earlier passes were on earlier versions. After the last change we re-ran 7, 20 and 23, and started 16 and 19. The full promise flow was not re-run after that.
+
+**Changed since the last call, not re-tested:** if Asha hears fewer than six digits of the loan ID, she now says the digits she heard, asks for the rest and joins them, instead of checking a partial ID. A few other lines were shortened to make room, and a change at the read-back now clearly needs a new yes. No call has been made with this version, so the score stays at 17 of 25.
 
 | Measure | Median | Worst | How |
 |---|---|---|---|
@@ -73,6 +74,7 @@ S = scripted synthetic caller, R = real person. Tool calls are read from Bolna C
 | Promised a call-back (tests 6 and 23) | Prompt did not forbid it. The first fix covered only one path | "Never promise a call" is now a hard rule for every path |
 | Said "let me connect you" with no transfer | Prompt offered something the agent could not do | Without a transfer number, she gives the customer support line instead |
 | Repeated a question with no reason | No line for people who ask before verifying | "I must check your details first." |
+| Checked a loan ID with one digit | The slow digits were cut off, and the prompt said to always check what was said | **Changed, not re-tested:** she asks for the missing digits first |
 | Stayed on the line after goodbye | Hang-up was off | End-of-call hang-up turned on |
 
 Bolna passes API error bodies to the model (seen in call c2d29d7f, HTTP 422), so no extra header is needed.

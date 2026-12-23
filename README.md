@@ -17,14 +17,19 @@ Student project for Mesa School, MRS #4. All loans, borrowers and payments are m
 ```mermaid
 flowchart LR
   B[Borrower] <--> V[Bolna call]
-  V --> STT[Speech to text<br/>Deepgram nova-3, Sarvam for Hindi]
-  STT --> LLM[LLM<br/>gpt-5.4-mini]
+  V --> STT[Speech to text<br/>Deepgram nova-3<br/>Sarvam for Hindi]
+  STT --> LLM[Language model<br/>gpt-5.4-mini]
   LLM --> TTS[Voice<br/>Sarvam bulbul v3]
   TTS --> V
-  LLM -- verify_loan --> API[(Mesa class API)]
-  LLM -- record_promise_to_pay --> API
-  LLM -- send_payment_link --> API
+  LLM -- "verify_loan<br/>record_promise_to_pay<br/>send_payment_link" --> API[(Loan system<br/>mock class API)]
+  LLM -- "dispute, hardship,<br/>asks for a person" --> H[Handoff<br/>today: customer support line]
+  H -. "planned: live transfer" .-> P[Support person]
+  STT -. "backup" .-> STT2[Sarvam saaras v4]
+  LLM -. "backup" .-> LLM2[GPT-5.6 Luna<br/>on Bedrock]
+  TTS -. "backup" .-> TTS2[None set]
 ```
+
+Solid lines were used in our test calls, except Hindi. Dotted lines are backups or plans, and none of them has been tested.
 
 ## Why each part
 
@@ -36,11 +41,58 @@ flowchart LR
 | Safety | Rules in the prompt and in the tool descriptions, plus checks in the loan API | If the model slips, the API still refuses a paid loan, a past date or a date after 4 January |
 | Date | Fixed in the prompt, with a weekday list | The model got weekdays wrong when it worked them out itself |
 
+## At 10,000 calls a day
+
+Our numbers: the median call lasted 90 seconds and cost ₹8.9. The rest is simple arithmetic.
+
+| What | Number |
+|---|---|
+| Talk time | 10,000 x 1.5 minutes = 15,000 minutes a day |
+| Calls at once, spread evenly from 8 am to 7 pm | 15,000 / 660 minutes = about 23 |
+| Calls at once at the busiest time | about 70 (estimate: 3 times the average) |
+| What this account can do | 2 at once, so about 880 calls a day |
+| Loan system requests | about 12,500 a day (1.25 per call in our tests) |
+| Bolna cost | about ₹89,000 a day at our median call cost |
+
+**What breaks first:** the limit of 2 calls at once. Next is the loan system, because calls bunch up and we have never load tested it. After that, the limits of the speech, model and voice providers.
+
+**What I would change, in order:**
+
+1. Ask Bolna for about 80 calls at once, because the busiest time needs about 70.
+2. Spread calls evenly through the day, because fewer at once means fewer failures.
+3. Load test the loan system at twice the busiest rate before going live.
+4. Have people listen to a daily sample, plus every call marked for follow-up, because nobody can check 10,000.
+5. Stop new calls automatically if tool errors or reply times jump.
+
+## If a provider goes down
+
+| Part | What happens now | Set up? | Tested? |
+|---|---|---|---|
+| Speech to text (Deepgram) | Bolna should switch to Sarvam saaras v4 | Yes, for English. No backup for Hindi | No |
+| Language model (OpenAI) | Bolna should switch to GPT-5.6 Luna on Bedrock | Yes | No |
+| Voice (Sarvam) | Asha cannot speak, so the call fails | No backup. I would add a second Indian voice first | No |
+| Loan system | She says she could not confirm it, gives the customer support line, and saves nothing | Yes | Partly. With a wrong key she said the right line, then went silent. That was changed, not re-tested. A system that never answers was not tested |
+| Bolna | No calls go out | No backup. Reminders would go back to the human team | No |
+
+## What we tried that did not work
+
+All of these come from the [test log](tests/results.md).
+
+| What we tried | What happened | What we changed |
+|---|---|---|
+| No reasoning, and a loose tool description | She invented a date of birth to check the loan faster | Low reasoning, and the tool says never to guess |
+| Letting the model work out weekdays | "Wednesday" for a Thursday, in two tests | A fixed list of weekdays |
+| Read-back with no example | She asked "Shall I note this?" with no date or amount | An exact example sentence |
+| Fixing one path at a time | We stopped her promising a call-back in one place, and she did it in another | One hard rule for every path |
+| "Let me connect you to a person" | There was no transfer number, so the call went silent | She gives the customer support line |
+| "Always check the loan ID they say" | She heard one digit and checked that | She asks for the missing digits (not re-tested) |
+| Trusting Bolna's log for reply time | It showed 0.84 seconds. Callers really waited 1.90 | We measure from the recordings |
+
 ## Files
 
 | File | What it is |
 |---|---|
-| `prompt.md` | The full agent prompt, under 600 words |
+| `prompt.md` | The full agent prompt, under 600 words. Until a transfer number is set, `scripts/bolna.py` swaps the transfer lines for the customer support line |
 | `tools/*.json` | The three tool definitions, with a placeholder key |
 | `scripts/bolna.py` | Builds the agent config and pushes it to Bolna |
 | `scripts/report.py` | Reads calls from Bolna: words, tool calls, reply time, cost |
@@ -62,7 +114,9 @@ flowchart LR
 - 17 of 25 tests pass. 4 have not passed and 4 were not run. See the [test log](tests/results.md).
 - Hindi is set up but has not been tested.
 - Live transfer to a person is not connected, because it needs a phone number. Asha gives the customer support line instead.
-- A caller who reads digits very slowly can be cut off after the first digit.
+- A caller who reads digits slowly can be cut off. Asha now asks for the missing digits, but this is not re-tested.
+- The current prompt has not been used in a call. The last test calls used the version before it.
+- Calls from the public page end after 3 minutes, to protect the credit.
 - Callers hear a 1.9 second gap before most replies. The worst was 3.15 seconds.
 - The browser call is a demo. A real rollout needs an Indian phone number, consent checks and the lender's own loan system.
 - Asha has no caller ID check on a web call, so identity rests on loan ID and date of birth.

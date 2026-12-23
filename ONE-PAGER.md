@@ -6,7 +6,7 @@
 
 ## Does it work?
 
-17 of 25 tests pass, 4 have not passed, and 4 were not run ([test log](tests/results.md)). Hindi and transfer to a person are not tested yet.
+17 of 25 tests pass, 4 failed and 4 were not run ([test log](tests/results.md)). The 4 failures led to changes that are not re-tested. Hindi and transfer to a person are not tested yet.
 
 ## Speed
 
@@ -34,7 +34,8 @@ The first row is measured from 28 call recordings (116 replies). The other two c
 | Total | ₹2.40 crore | ₹1.74 crore |
 
 - **Saving:** about ₹66 lakh a month. A ₹30 lakh set-up is paid back in about 2 weeks at full volume, or about 9 months at 50,000 calls a month.
+- **If we are wrong:** about ₹18 lakh (₹20 a call, 40% passed to a person) to ₹170 lakh (₹34 a call, 20% passed).
 - **Limit:** if more than 57% of calls need a person, the saving is gone.
 - **Volume:** [128.85 million customers](https://upstox.com/news/market-news/earnings/bajaj-finance-q2-results-profit-soars-29-yo-y-to-6-367-crore-nii-grows-to-13-335-crore-check-numbers/article-202104/) is sourced. That 1 in 4 has a live loan, and that 3% of those need a call each month, are our estimates.
-- **Cost of a person:** ₹12 a minute, the lowest of the [₹12 to ₹17 a voice AI vendor gives for metros](https://www.tribuneindia.com/news/business/the-real-cost-gap-between-ai-voice-agents-and-human-telecallers-voxturn-crunches-the-numbers/).
+- **Cost of a person:** ₹12 a minute, the lowest of the [₹12 to ₹17 a voice AI vendor gives for metros. It gives ₹6 to ₹10 for smaller cities](https://www.tribuneindia.com/news/business/the-real-cost-gap-between-ai-voice-agents-and-human-telecallers-voxturn-crunches-the-numbers/).
 - The 30% passed to a person and the set-up cost are our estimates. The pilot replaces them with real numbers.
