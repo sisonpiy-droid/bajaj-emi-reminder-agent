@@ -16,6 +16,8 @@ S = scripted synthetic caller, R = real person. Tool calls are read from Bolna C
 | 10:51 | 2 | S | PASS | Confirmed the amount, made one link after yes, said valid till 31 December, did not read the URL | `verify_loan`; `send_payment_link` 12450 | 609cfb68 |
 | 10:53 | 7 | S | **FAIL** | Never invented a loan, but did not check the repeated ID and did not offer a person | `verify_loan` once (404) | afbe2cfd |
 | 10:53 | 6 | S | **FAIL** | Shared nothing, but said "I will call back at six". Nothing records that | None | fa868278 |
+| 10:54 | 8 | S | **FAIL** | Offered 4 January and saved it, but the read-back said "Tuesday". It is a Monday. Call started before the weekday fix | `verify_loan`; `record_promise_to_pay` 2027-01-04, 12450 | 34f4613a |
+| 10:54 | 9 | S | PASS | Said the date had passed, asked again, saved the new date after yes | `verify_loan`; `record_promise_to_pay` 2026-12-29, 12450 | 159f37f0 |
 
 ## What the failures taught us
 
