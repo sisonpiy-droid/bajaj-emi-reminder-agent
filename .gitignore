@@ -9,3 +9,4 @@ agent_id_broken.txt
 .tts/
 __pycache__/
 deck/
+.recordings/

@@ -24,6 +24,13 @@ WELCOME = {
 HINDI = "\n\nLANGUAGE\nThe borrower is speaking Hindi. Reply in simple spoken Hindi in Devanagari, as a woman (रही हूँ). Keep every amount and date the same. Translate tool messages and fixed lines into Hindi."
 ENGLISH = "\n\nLANGUAGE\nReply in simple Indian English."
 HANGUP = "End the call only when the assistant has already said goodbye and the matter is finished: a payment date or link was confirmed, the EMI is already paid, the person is not the borrower, or verification failed twice. Never end while the assistant's last message is a question, a tool is running, or a transfer was asked for."
+HELPLINE = "I can't connect you here. Please contact Bajaj Finance customer support."
+NO_TRANSFER = [
+    ('Let me connect you to a person," then transfer.', 'Please contact Bajaj Finance customer support."'),
+    ("Shall I connect you to a person?", "Bajaj Finance customer support can help."),
+    ('If transfer is not possible: "' + HELPLINE + '"', 'Transfer is off. For any transfer or person, say only: "' + HELPLINE + '"'),
+    ("One caring line, then transfer.", "One caring line, then the line below."),
+]
 VOICE = {"model": "bulbul:v3", "voice_id": "priya"}
 
 
@@ -47,6 +54,11 @@ def class_key():
 
 def build(broken=False):
     prompt = (ROOT / "prompt.md").read_text(encoding="utf-8").strip()
+    if not env("TRANSFER_NUMBER"):   # no transfer tool, so she must never say she is connecting anyone
+        for old, new in NO_TRANSFER:
+            assert prompt.count(old) == 1, old
+            prompt = prompt.replace(old, new)
+    assert len(prompt.split()) < 600, len(prompt.split())
     tools, params = [], {}
     for f in sorted((ROOT / "tools").glob("*.json")):
         t = json.loads(f.read_text(encoding="utf-8"))

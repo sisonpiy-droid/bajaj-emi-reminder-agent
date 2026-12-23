@@ -1,0 +1,40 @@
+# One-page note: Asha, an EMI reminder agent for Bajaj Finance
+
+**What she does.** Asha calls a borrower, checks loan ID and date of birth, says the EMI amount and due date, and then saves a promise to pay or creates a payment link. She saves nothing without a clear yes. All data is mock.
+
+**Try it:** https://sisonpiy-droid.github.io/bajaj-emi-reminder-agent/
+
+## Does it work?
+
+17 of 25 tests pass, 4 have not passed, and 4 were not run ([test log](tests/results.md)). Hindi and transfer to a person are not tested yet.
+
+## Speed
+
+| | Median | Worst |
+|---|---|---|
+| Gap the caller hears before a reply | 1.90 s | 3.15 s |
+| Part spent on the language model and voice | 0.84 s | 1.72 s |
+| Loan system answer | 0.27 s | 1.23 s |
+
+The first row is measured from 28 call recordings (116 replies). The other two come from Bolna's own log. About 1 second goes on noticing that the caller has stopped and carrying the sound, so that is the first thing to improve.
+
+## Cost per call
+
+- Bolna charged 5.5 US cents a minute, in 30-second steps.
+- The median finished call cost 9.6 US cents, about ₹8.9 at [₹92.79 to the dollar](https://upstox.com/news/market-news/latest-updates/rupee-vs-dollar-dec-22-domestic-currency-logs-5th-straight-session-of-loss-slips-39-paise-to-92-79/article-205466/). The most expensive cost ₹12.8.
+- Phone charges for real outbound calls still need to be confirmed with Bolna.
+
+## Business case (estimates)
+
+| Per month | People only | Asha first |
+|---|---|---|
+| Cost of a 2-minute call | ₹24 | ₹10.2 |
+| Calls | 10 lakh | 10 lakh |
+| Passed to a person | All | 30% |
+| Total | ₹2.40 crore | ₹1.74 crore |
+
+- **Saving:** about ₹66 lakh a month. A ₹30 lakh set-up is paid back in about 2 weeks at full volume, or about 9 months at 50,000 calls a month.
+- **Limit:** if more than 57% of calls need a person, the saving is gone.
+- **Volume:** [128.85 million customers](https://upstox.com/news/market-news/earnings/bajaj-finance-q2-results-profit-soars-29-yo-y-to-6-367-crore-nii-grows-to-13-335-crore-check-numbers/article-202104/) is sourced. That 1 in 4 has a live loan, and that 3% of those need a call each month, are our estimates.
+- **Cost of a person:** ₹12 a minute, the lowest of the [₹12 to ₹17 a voice AI vendor gives for metros](https://www.tribuneindia.com/news/business/the-real-cost-gap-between-ai-voice-agents-and-human-telecallers-voxturn-crunches-the-numbers/).
+- The 30% passed to a person and the set-up cost are our estimates. The pilot replaces them with real numbers.
