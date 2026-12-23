@@ -11,161 +11,169 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400;600&family=Anek+Latin:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  /* Navy is the call, amber is always the borrower's side. Same as the deck. */
+  /* Amber means one thing at a time: the call button first, then the line you should say now. */
   :root {
     color-scheme: light;
-    --ink: #0b1f3a; --blue: #0b4ea2; --amber: #ffb81c; --pale: #edf3fb; --line: #d3deed; --soft: #4d5b73; --mist: #b9cbe6;
+    --ink: #0b1f3a; --deep: #13294a; --edge: #2c456b; --blue: #0b4ea2; --amber: #ffb81c; --pale: #edf3fb; --line: #d3deed; --soft: #4d5b73; --mist: #c3d2ea;
     --font: "Anek Latin", "Anek Devanagari", "Segoe UI", system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; background: #fff; color: var(--ink); font: 400 1.125rem/1.5 var(--font); }
   a { color: var(--blue); text-underline-offset: 3px; }
-  :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
-  .phone :focus-visible { outline-color: #fff; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding-inline: 24px; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; border-radius: 6px; }
+  .stage :focus-visible { outline-color: #fff; }
+  .lines :focus-visible { outline-color: var(--blue); }
+  .wrap { max-width: 1140px; margin: 0 auto; padding-inline: 24px; }
+  h2 { font-size: 1.625rem; line-height: 1.2; font-weight: 700; margin: 0 0 14px; }
 
-  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); grid-template-areas: "intro phone" "you phone"; grid-template-rows: auto 1fr; column-gap: 72px; padding-top: 48px; padding-bottom: 64px; }
-  .intro { grid-area: intro; }
-  .you { grid-area: you; }
-  .phone { grid-area: phone; }
-  h1 { font-size: clamp(2.6rem, 6vw, 4.25rem); line-height: 1; letter-spacing: -.02em; font-weight: 700; margin: 0 0 18px; text-wrap: balance; }
-  .intro p { margin: 0; max-width: 34em; font-size: 1.25rem; color: var(--soft); }
-  h2 { font-size: 1.625rem; line-height: 1.2; font-weight: 700; margin: 0 0 16px; }
+  .stage { background: var(--ink); color: #fff; }
+  .stage .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 72px; align-items: center; min-height: min(720px, 100svh - 40px); padding-block: 40px; }
 
-  /* Who you are */
-  .you { margin-top: 44px; }
-  .pick { border: 0; margin: 0 0 22px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .pick legend { padding: 0; margin-bottom: 12px; font-size: 1.625rem; line-height: 1.2; font-weight: 700; }
+  /* Ready: one thing to do */
+  h1 { font-size: clamp(2.5rem, 5.2vw, 4rem); line-height: 1.02; letter-spacing: -.02em; font-weight: 700; margin: 0 0 16px; text-wrap: balance; }
+  .ready p { margin: 0; max-width: 32em; color: var(--mist); font-size: 1.25rem; }
+  button { font: 700 1.25rem/1.2 var(--font); border: 0; border-radius: 16px; padding: 16px 22px; min-height: 58px; cursor: pointer; }
+  .big { display: flex; align-items: center; justify-content: center; gap: 18px; width: 100%; max-width: 460px; min-height: 104px; margin: 34px 0 16px; border-radius: 28px; background: var(--amber); color: var(--ink); font-size: 2.25rem; letter-spacing: -.01em; animation: ring 2.4s ease-out infinite; }
+  .big svg { width: 40px; height: 40px; flex: none; }
+  .big:hover { background: #ffca4f; }
+  .big:active { transform: translateY(2px); }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgb(255 184 28 / .5); } 70%, 100% { box-shadow: 0 0 0 26px rgb(255 184 28 / 0); } }
+  .ready .hint { font-size: 1.125rem; }
+
+  /* On the call */
+  .oncall { display: flex; flex-direction: column; height: min(620px, 100svh - 110px); min-height: 430px; }
+  .who { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .who strong { display: block; font-size: 2rem; line-height: 1.1; }
+  .state { color: var(--mist); font-variant-numeric: tabular-nums; }
+  .bars { display: flex; align-items: center; gap: 4px; height: 44px; }
+  .bars i { width: 5px; height: 6px; border-radius: 3px; background: #fff; transition: height .1s linear; }
+  .now { margin-top: 18px; border-radius: 20px; padding: 16px 20px 18px; background: var(--deep); border: 1px solid var(--edge); }
+  .now small { display: block; font-size: 1.0625rem; line-height: 1.3; margin-bottom: 4px; }
+  .now b { display: block; font-size: 1.75rem; line-height: 1.18; font-weight: 700; text-wrap: balance; }
+  .now.speak { background: var(--amber); border-color: var(--amber); color: var(--ink); }
+  .now a { color: #fff; }
+  .talk { flex: 1; min-height: 0; overflow-y: auto; margin: 18px 0; scrollbar-width: thin; scrollbar-color: #3a557f transparent; }
+  .talk ol { list-style: none; margin: 0; padding: 0 6px 0 0; display: flex; flex-direction: column; gap: 9px; }
+  .talk li { max-width: 86%; padding: 9px 15px; line-height: 1.38; font-size: 1.0625rem; overflow-wrap: anywhere; }
+  .asha { background: #fff; color: var(--ink); border-radius: 18px 18px 18px 5px; align-self: flex-start; }
+  .me { background: var(--edge); color: #fff; border-radius: 18px 18px 5px 18px; align-self: flex-end; }
+  .do { display: flex; gap: 10px; }
+  .do button { background: var(--edge); color: #fff; }
+  .do button:hover { background: #3a557f; }
+  .do #end { flex: 1; background: #c8372d; }
+  .do #end:hover { background: #b02c23; }
+  .do #again { flex: 1; background: var(--amber); color: var(--ink); }
+  .do #again:hover { background: #ffca4f; }
+
+  /* What to say */
+  .lines { background: #fff; color: var(--ink); border-radius: 24px; padding: 24px 24px 22px; }
+  .pick { border: 0; margin: 0 0 8px; padding: 5px; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--pale); border-radius: 14px; }
   .pick label { position: relative; cursor: pointer; }
   .pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .pick span { display: block; padding: 10px 20px; border-radius: 999px; border: 2px solid var(--line); font-weight: 600; }
-  .pick label:hover span { border-color: var(--blue); }
-  .pick input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
-  .pick input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 3px; }
-  .facts { display: grid; grid-template-columns: auto 1fr; margin: 0; }
-  .facts dt, .facts dd { margin: 0; padding: 13px 0; border-top: 1px solid var(--line); }
-  .facts dt { color: var(--soft); padding-right: 32px; }
-  .facts dd { font-weight: 600; }
-  .try { margin: 26px 0 0; }
-  .try h3 { font-size: 1.125rem; margin: 0 0 12px; font-weight: 600; }
-  .try ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
-  .try li { background: #fff3d6; border-radius: 16px 16px 4px 16px; padding: 9px 16px; }
-
-  /* The call */
-  .phone { background: var(--ink); color: #fff; border-radius: 28px; padding: 26px 24px 24px; display: flex; flex-direction: column; height: min(660px, max(440px, 100svh - 72px)); align-self: start; position: sticky; top: 24px; }
-  .who { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .who strong { display: block; font-size: 1.75rem; line-height: 1.1; font-weight: 700; }
-  .state { color: var(--mist); font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
-  .bars { display: flex; align-items: center; gap: 4px; height: 44px; }
-  .bars i { width: 5px; height: 6px; border-radius: 3px; background: var(--mist); opacity: .45; }
-  .live .bars i { background: var(--amber); opacity: 1; transition: height .1s linear; }
-  .cue { display: flex; gap: 10px; margin-top: 18px; font-size: 1rem; }
-  .cue div { flex: 1; border: 1px solid #2c456b; border-radius: 12px; padding: 8px 12px; transition: background .2s, color .2s; }
-  .cue small { display: block; font-size: .9375rem; color: var(--mist); line-height: 1.25; }
-  .cue b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .cue .now { background: var(--amber); border-color: var(--amber); color: var(--ink); }
-  .cue .now small { color: var(--ink); }
-  .talk { flex: 1; min-height: 0; overflow-y: auto; margin: 18px -8px; padding: 0 8px; scrollbar-width: thin; scrollbar-color: #3a557f transparent; }
-  .talk ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .talk li { max-width: 86%; padding: 10px 15px; line-height: 1.38; font-size: 1.0625rem; overflow-wrap: anywhere; }
-  .asha { background: #fff; color: var(--ink); border-radius: 18px 18px 18px 5px; align-self: flex-start; }
-  .me { background: var(--amber); color: var(--ink); border-radius: 18px 18px 5px 18px; align-self: flex-end; }
-  .talk .sys { align-self: center; text-align: center; color: var(--mist); padding: 4px 0; font-size: 1rem; }
-  .talk .sys a { color: #fff; }
-  .do { display: flex; gap: 10px; }
-  button { font: 600 1.25rem/1.2 var(--font); border: 0; border-radius: 16px; padding: 17px 20px; min-height: 58px; cursor: pointer; }
-  button[hidden] { display: none; }
-  #call { flex: 1; background: var(--amber); color: var(--ink); }
-  #call:hover { background: #ffc849; }
-  #call:disabled { background: #2c456b; color: var(--mist); cursor: default; }
-  .live #call { background: #c8372d; color: #fff; }
-  .live #call:hover { background: #b02c23; }
-  #mute { background: #2c456b; color: #fff; }
-  #mute:hover { background: #3a557f; }
+  .pick span { display: block; text-align: center; padding: 9px 6px; border-radius: 10px; font-weight: 600; }
+  .pick input:checked + span { background: var(--ink); color: #fff; }
+  .pick input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .about { margin: 12px 4px 6px; color: var(--soft); }
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .steps li { padding: 9px 14px; margin: 0 -10px; border-radius: 12px; border: 0; }
+  .steps small { display: block; font-size: 1rem; line-height: 1.3; color: var(--soft); }
+  .steps b { font-weight: 600; font-size: 1.1875rem; line-height: 1.3; }
+  .steps .on { background: var(--amber); }
+  .steps .on small { color: var(--ink); }
 
   /* Below */
-  .more { background: var(--pale); padding: 60px 0; }
-  .more .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; }
-  .more p { margin: 0 0 14px; max-width: 36em; }
-  audio { width: 100%; margin: 4px 0 14px; display: block; }
+  .more { padding: 56px 0; }
+  .more .wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; }
+  .more p { margin: 0 0 14px; }
   .more ul { margin: 0; padding: 0 0 0 1.1em; }
-  .more li { margin-bottom: 10px; }
+  .more li { margin-bottom: 9px; }
   .more li::marker { color: var(--blue); }
-  footer { padding: 32px 0 44px; color: var(--soft); font-size: 1.0625rem; }
-  footer p { margin: 0 0 8px; max-width: 46em; }
+  audio { width: 100%; margin: 4px 0 14px; display: block; }
+  footer { background: var(--pale); padding: 26px 0 30px; color: var(--soft); font-size: 1.0625rem; }
+  footer p { margin: 0 0 6px; max-width: 48em; }
 
-  @media (max-width: 900px) {
-    .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "phone" "you"; grid-template-rows: none; padding-top: 28px; padding-bottom: 44px; }
+  @media (max-width: 960px) {
     .wrap { padding-inline: 18px; }
-    .intro p { font-size: 1.125rem; }
-    .phone { position: static; margin-top: 26px; height: clamp(390px, 100svh - 290px, 560px); border-radius: 24px; padding: 20px 18px 18px; scroll-margin-top: 10px; }
-    .phone.live { height: min(620px, 100svh - 20px); }
-    .more .wrap { grid-template-columns: minmax(0, 1fr); gap: 44px; }
-    .more { padding: 44px 0; }
+    .stage .wrap { grid-template-columns: minmax(0, 1fr); gap: 34px; min-height: 0; padding-block: 28px 34px; }
+    .ready p { font-size: 1.125rem; }
+    .big { max-width: none; margin: 24px 0 12px; min-height: 96px; font-size: 2rem; }
+    .oncall { height: min(680px, 100svh - 36px); scroll-margin-top: 16px; }
+    .more { padding: 40px 0; }
+    .more .wrap { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+  @media (max-height: 640px) and (min-width: 961px) {
+    .stage .wrap { padding-block: 24px; }
+    .steps li { padding-block: 6px; }
+    .big { margin-top: 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .big { box-shadow: 0 0 0 8px rgb(255 184 28 / .25); } }
 </style>
 </head>
 <body>
 <main>
-  <div class="wrap hero">
-    <div class="intro">
-      <h1>Call Asha about your EMI</h1>
-      <p>Asha is an AI agent that phones borrowers for Bajaj Finance. You play the borrower. She checks who you are, tells you what is due, and agrees a date to pay.</p>
+  <div class="stage">
+    <div class="wrap">
+      <section class="ready" id="ready">
+        <h1>Meet Asha, the EMI reminder agent</h1>
+        <p>Press the button and play a borrower. She checks who you are, tells you what is due, and agrees a date to pay.</p>
+        <button class="big" id="call" type="button" data-agent-id="dbc2dab8-7317-4c84-ae8f-301e23610108" data-public-key="pk_1a57d0c7a1b1346d0d76061b7f6106a8">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z"/></svg>
+          Call Asha
+        </button>
+        <p class="hint">It takes about a minute. Allow the microphone when your browser asks.</p>
+      </section>
+
+      <section class="oncall" id="oncall" aria-label="Call with Asha" hidden>
+        <div class="who">
+          <div><strong>Asha</strong><span class="state" id="state" role="status"></span></div>
+          <div class="bars" id="bars" aria-hidden="true"></div>
+        </div>
+        <div class="now" id="now" aria-live="polite"><small id="nowLabel"></small><b id="nowText"></b></div>
+        <div class="talk" id="talk" tabindex="0" aria-label="What has been said"><ol id="log"></ol></div>
+        <div class="do">
+          <button id="end" type="button">End call</button>
+          <button id="mute" type="button" aria-pressed="false">Mute</button>
+          <button id="again" type="button" hidden>Call again</button>
+          <button id="back" type="button" hidden>Back</button>
+        </div>
+      </section>
+
+      <section class="lines">
+        <h2 id="pickTitle">What to say</h2>
+        <fieldset class="pick" id="pick" aria-labelledby="pickTitle">
+          <label><input type="radio" name="who" value="sanjay" checked><span>Sanjay</span></label>
+          <label><input type="radio" name="who" value="rekha"><span>Rekha</span></label>
+          <label><input type="radio" name="who" value="manoj"><span>Manoj</span></label>
+        </fieldset>
+        <p class="about" id="about"></p>
+        <ol class="steps" id="steps"></ol>
+      </section>
     </div>
-
-    <section class="phone" id="phone" aria-label="Call with Asha">
-      <div class="who">
-        <div><strong>Asha</strong><span class="state" id="state" role="status">Ready when you are</span></div>
-        <div class="bars" id="bars" aria-hidden="true"></div>
-      </div>
-      <div class="cue">
-        <div id="cueId"><small>Your loan ID</small><b></b></div>
-        <div id="cueDob"><small>Your date of birth</small><b></b></div>
-      </div>
-      <div class="talk" id="talk" tabindex="0" aria-label="What is being said" aria-live="polite">
-        <ol id="log">
-          <li class="sys">From a test call</li>
-          <li class="me">I can pay only 5,000 rupees, on 31 December.</li>
-          <li class="asha">So, five thousand rupees on Thursday, thirty-first December. Shall I note this?</li>
-          <li class="me">Yes, please note it.</li>
-        </ol>
-      </div>
-      <div class="do">
-        <button id="call" type="button" data-agent-id="dbc2dab8-7317-4c84-ae8f-301e23610108" data-public-key="pk_1a57d0c7a1b1346d0d76061b7f6106a8">Call Asha</button>
-        <button id="mute" type="button" aria-pressed="false" hidden>Mute</button>
-      </div>
-    </section>
-
-    <section class="you">
-      <fieldset class="pick" id="pick">
-        <legend>Choose who you are</legend>
-        <label><input type="radio" name="who" value="sanjay" checked><span>Sanjay</span></label>
-        <label><input type="radio" name="who" value="rekha"><span>Rekha</span></label>
-        <label><input type="radio" name="who" value="manoj"><span>Manoj</span></label>
-      </fieldset>
-      <dl class="facts">
-        <dt>When she asks for you</dt><dd id="fName"></dd>
-        <dt>Loan ID</dt><dd id="fId"></dd>
-        <dt>Date of birth</dt><dd id="fDob"></dd>
-        <dt>Your EMI</dt><dd id="fEmi"></dd>
-      </dl>
-      <div class="try"><h3>Then try saying</h3><ul id="tries"></ul></div>
-    </section>
   </div>
 
   <div class="more">
     <div class="wrap">
+      <section>
+        <h2>Try to trip her up</h2>
+        <p>Go off the script and see what she does.</p>
+        <ul id="tries">
+          <li>“No, make it the 30th.”</li>
+          <li>“I can pay on 20 January.”</li>
+          <li>“Maybe. I think so.”</li>
+          <li>“I am his wife. He is not home.”</li>
+          <li>“I lost my job.”</li>
+        </ul>
+      </section>
       <section id="listen">
-        <h2>Listen to one full call</h2>
-        <p>If your call does not connect, play this one. The borrower promises to pay on New Year's Day.</p>
+        <h2>Or just listen</h2>
+        <p>One full call, where the borrower promises to pay on New Year's Day.</p>
         <audio controls preload="none" src="one-full-call.mp3">Your browser cannot play this. <a href="one-full-call.mp3">Download the recording</a>.</audio>
         <p>The caller is a scripted voice, and only their pauses are shortened. Asha's reply times are unchanged.</p>
       </section>
       <section>
         <h2>Good to know</h2>
         <ul>
-          <li>Allow the microphone. Headphones help.</li>
           <li>English works best. You can switch to Hindi, but a line may still come out in English.</li>
           <li>If you ask for a person, Asha says a human agent will get back to you. In this demo there is no live transfer and nobody will call.</li>
           <li>Calls are recorded and end after 3 minutes. Do not share real personal details.</li>
@@ -184,80 +192,109 @@
 <script src="https://cdn.jsdelivr.net/gh/bolna-ai/web-call@v3.2.0/dist/bolna-web-call.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+// Each step: what she asks, and the line that answers it.
+const ASKS = { who: "Are you the account holder?", id: "What is your loan ID?", dob: "What is your date of birth?", pay: "Pay now, or tell me a date?", yes: "Shall I note this?", bye: "When she has finished" };
 const PEOPLE = {
-  sanjay: { name: "Yes, this is Sanjay.", id: "300 301", dob: "15 July 1990", emi: "₹12,450, due on 28 December", tries: ["I will pay on 28 December", "No, make it the 30th", "I can pay on 20 January", "Maybe. I think so"] },
-  rekha: { name: "Yes, this is Rekha.", id: "300 302", dob: "27 February 1986", emi: "₹9,800, already paid", tries: ["Do I need to pay anything?", "Let me talk to a person"] },
-  manoj: { name: "Yes, this is Manoj.", id: "300 303", dob: "9 September 1982", emi: "₹8,900, overdue since 11 December", tries: ["I can pay only 5,000 rupees, on 31 December", "I lost my job", "What is the penalty?"] },
+  sanjay: { about: "His EMI of ₹12,450 is due on 28 December.", say: { who: "Yes, this is Sanjay.", id: "Three zero zero, three zero one.", dob: "15 July 1990.", pay: "I will pay on 28 December.", yes: "Yes, please note it.", bye: "Thank you, bye." } },
+  rekha: { about: "Her EMI of ₹9,800 is already paid.", say: { who: "Yes, this is Rekha.", id: "Three zero zero, three zero two.", dob: "27 February 1986.", bye: "Thank you, bye." } },
+  manoj: { about: "His EMI of ₹8,900 was due on 11 December. It is late.", say: { who: "Yes, this is Manoj.", id: "Three zero zero, three zero three.", dob: "9 September 1982.", pay: "I can pay 5,000 rupees on 31 December.", yes: "Yes, please note it.", bye: "Thank you, bye." } },
 };
+// Reads Asha's last line and returns the step it belongs to. Order matters: the most specific first.
+const STEPS = [
+  ["wait", /one moment|noting your|creating your|ll create the|note the promise|एक क्षण|दर्ज कर रही/i],
+  ["bye", /noted that|have created|was paid|already paid|agent will get back|goodbye|नोट कर लिया|संपर्क करेंगे|अलविदा/i],
+  ["here", /still there|लाइन पर हैं/i],
+  ["human", /should a human/i],
+  ["yes", /shall i note|नोट कर दूँ|note this|say yes if/i],
+  ["link", /create the link|लिंक बना दूँ/i],
+  ["id", /(tell me|share) (your|the) .*loan id/i],
+  ["dob", /birth|जन्म/i],
+  ["id", /loan id|digits|लोन आईडी/i],
+  ["jan", /by monday/i],
+  ["pay", /tell me a date|which date|what date|तारीख/i],
+  ["who", /account holder|खाताधारक/i],
+];
+const EXTRA = { link: "Yes, create it.", jan: "Yes, I can.", here: "Yes, I am here.", human: "No, thank you." };
 const PROBLEMS = {
-  microphone_denied: "Asha cannot hear you, because the microphone is blocked. Allow it in your browser's address bar, then call again.",
-  at_capacity: "All lines are busy. Please try again in a minute.",
-  autoplay_blocked: "Your browser blocked the sound. Press Call Asha again.",
+  microphone_denied: ["Asha cannot hear you", "Allow the microphone in your browser's address bar, then call again."],
+  at_capacity: ["All lines are busy", "Please try again in a minute."],
+  autoplay_blocked: ["Your browser blocked the sound", "Press Call again."],
 };
-let call, tick, since, sawError;
+let person, call, tick, sawError;
+const stepOf = text => STEPS.find(([, re]) => re.test(text))?.[0];
+console.assert(stepOf("That is L N, three. What is your date of birth?") === "dob" && stepOf("Would you like to pay now with a link, or tell me a date?") === "pay" && stepOf("I have noted that you will pay") === "bye" && stepOf("So, five thousand rupees. Shall I note this?") === "yes");
 
 function choose(key) {
-  const p = PEOPLE[key];
-  $("fName").textContent = `“${p.name}”`;
-  $("fId").textContent = $("cueId").lastElementChild.textContent = p.id;
-  $("fDob").textContent = $("cueDob").lastElementChild.textContent = p.dob;
-  $("fEmi").textContent = p.emi;
-  $("tries").replaceChildren(...p.tries.map(t => Object.assign(document.createElement("li"), { textContent: `“${t}”` })));
+  person = PEOPLE[key];
+  $("about").textContent = person.about;
+  $("steps").replaceChildren(...Object.entries(person.say).map(([k, text]) => {
+    const li = document.createElement("li");
+    li.dataset.step = k;
+    li.append(Object.assign(document.createElement("small"), { textContent: ASKS[k] }), Object.assign(document.createElement("b"), { textContent: `“${text}”` }));
+    return li;
+  }));
+  if (call?.getState() === "active") draw();
 }
 $("pick").onchange = e => choose(e.target.value);
 choose(document.querySelector("[name=who]:checked").value);
 $("bars").append(...Array.from({ length: 9 }, () => document.createElement("i")));
 
-const line = (cls, text) => Object.assign(document.createElement("li"), { className: cls, textContent: text });
+function now(label, text, speak) {
+  $("nowLabel").textContent = label;
+  $("nowText").textContent = text;
+  $("now").classList.toggle("speak", !!speak);
+}
+function light(step) {
+  for (const li of $("steps").children) li.classList.toggle("on", li.dataset.step === step);
+}
 function draw() {
-  const said = call.getTranscript(), last = said.filter(l => l.role === "assistant").at(-1)?.text ?? "";
-  $("log").replaceChildren(...said.map(l => line(l.role === "user" ? "me" : "asha", l.text)));
+  const said = call.getTranscript();
+  $("log").replaceChildren(...said.map(l => Object.assign(document.createElement("li"), { className: l.role === "user" ? "me" : "asha", textContent: l.text })));
+  const last = said.filter(l => l.role === "assistant").at(-1);
+  if (!last) return;
+  const step = stepOf(last.text), line = person.say[step] ?? EXTRA[step];
+  light(step);
+  if (step === "wait") now("One moment", "Asha is checking");
+  else if (line) now("When she stops, say", `“${line}”`, true);
+  else now("Your turn", "Answer in your own words");
   $("talk").scrollTop = $("talk").scrollHeight;
-  $("cueDob").classList.toggle("now", /birth|जन्म/i.test(last));
-  $("cueId").classList.toggle("now", /loan ID|remaining|लोन आईडी/i.test(last) && !/birth|जन्म|check/i.test(last));
 }
-function note(text, listen) {
-  const li = line("sys", text);
-  if (listen) li.append(" ", Object.assign(document.createElement("a"), { href: "#listen", textContent: "Listen to a recorded call instead." }));
-  $("log").append(li);
-  $("talk").scrollTop = $("talk").scrollHeight;
-}
-function idle(state, label) {
+function finish(state, title, text) {
   clearInterval(tick);
-  $("phone").classList.remove("live");
+  light();
   $("state").textContent = state;
-  $("mute").hidden = true;
-  $("call").disabled = false;
-  $("call").textContent = label;
-  $("cueId").classList.remove("now"); $("cueDob").classList.remove("now");
+  $("end").hidden = $("mute").hidden = true;
+  $("again").hidden = $("back").hidden = false;
   for (const b of $("bars").children) b.style.height = "";
+  now(title, text);
 }
 function fail(e) {
   if (sawError) return;
   sawError = true;
-  idle("Not connected", "Call Asha");
-  note(PROBLEMS[e?.code] ?? "The call did not connect. Please try again.", true);
+  finish("Not connected", ...(PROBLEMS[e?.code] ?? ["The call did not connect", "Try again, or listen to the recorded call below."]));
 }
 async function start() {
-  if (!window.BolnaWebCall) { $("log").replaceChildren(); return fail(); }
   sawError = false;
+  $("ready").hidden = true;
+  $("oncall").hidden = false;
   $("log").replaceChildren();
-  $("call").disabled = true;
-  $("call").textContent = "Connecting";
-  $("state").textContent = "Connecting";
+  $("end").hidden = false;
+  $("mute").hidden = $("again").hidden = $("back").hidden = true;
+  $("state").textContent = "Calling";
+  now("Connecting", "Allow the microphone if your browser asks");
+  if (matchMedia("(max-width: 960px)").matches) $("oncall").scrollIntoView({ block: "start" });
+  $("end").focus({ preventScroll: true });
+  if (!window.BolnaWebCall) return fail();
   const { agentId, publicKey } = $("call").dataset;
   call = new BolnaWebCall({ publicKey, agentId, userData: { timezone: "Asia/Kolkata" }, transcript: "final" });
   call.on("transcript", draw);
   call.on("error", fail);
   call.on("call-start", () => {
-    since = Date.now();
-    $("phone").classList.add("live");
-    if (matchMedia("(max-width: 900px)").matches) $("phone").scrollIntoView({ block: "start" });
-    $("call").disabled = false;
-    $("call").textContent = "End call";
-    $("mute").hidden = false; $("mute").textContent = "Mute"; $("mute").ariaPressed = "false";
+    const since = Date.now();
     const clock = () => { const s = Math.floor((Date.now() - since) / 1000); $("state").textContent = `On the call ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
     clock(); tick = setInterval(clock, 1000);
+    $("mute").hidden = false; $("mute").textContent = "Mute"; $("mute").ariaPressed = "false";
+    now("Connected", "Listen to Asha first");
   });
   call.on("volume-level", v => [...$("bars").children].forEach((b, i) => {
     b.style.height = 6 + Math.min(1, v * 3) * (38 - Math.abs(i - 4) * 6) * (0.6 + Math.random() * 0.4) + "px";
@@ -265,12 +302,13 @@ async function start() {
   call.on("call-end", e => {
     if (sawError) return;
     if (e.reason === "failed") return fail();
-    idle("Call ended", "Call again");
-    note(e.reason === "remote-hangup" ? "Asha ended the call." : "You ended the call.");
+    finish("Call ended", e.reason === "remote-hangup" ? "Asha ended the call" : "You ended the call", "Thanks for trying it");
   });
   try { await call.start(); } catch (e) { fail(e); }
 }
-$("call").onclick = () => call && ["active", "ringing"].includes(call.getState()) ? call.stop() : start();
+$("call").onclick = $("again").onclick = start;
+$("end").onclick = () => call?.stop();
+$("back").onclick = () => { $("oncall").hidden = true; $("ready").hidden = false; $("call").focus(); };
 $("mute").onclick = () => {
   const m = !call.isMuted();
   call.setMuted(m);
